@@ -254,10 +254,15 @@ textarea.code { font-family: var(--font-mono); font-size: 1rem; }
 .dishes .is-off b { text-decoration: line-through; color: var(--muted); }
 .mini-btn { border: 0; background: none; color: var(--ink); font-weight: 600; font-size: 0.95rem; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; padding: 8px; cursor: pointer; }
 .mini-btn.sure { color: var(--ketchup); }
-details.move { border-top: 1px solid var(--line); padding-top: 8px; }
-details.move summary { font-weight: 650; min-height: 44px; display: flex; align-items: center; cursor: pointer; }
-details.move summary::before { content: "+"; width: 1.2em; font-family: var(--font-mono); }
-details.move[open] summary::before { content: "–"; }
+details.move, details.section { border-top: 1px solid var(--line); }
+details.move { padding-top: 8px; }
+details.section:last-of-type { border-bottom: 1px solid var(--line); }
+#lists h3 { margin: 20px 0 8px; }
+summary { font-weight: 650; min-height: 48px; display: flex; align-items: center; cursor: pointer; }
+summary::before { content: "+"; width: 1.2em; font-family: var(--font-mono); }
+details[open] > summary::before { content: "–"; }
+summary span { margin-left: auto; font-family: var(--font-mono); font-weight: 400; font-size: var(--step--1); color: var(--muted); }
+.section .dishes { padding-left: 1.2em; }
 details.move > div { display: flex; flex-direction: column; gap: 14px; padding-block: 8px; }
 
 /* Result extras */
@@ -280,14 +285,13 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
 .panel .exit { font-size: 0.95rem; display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .panel .exit a { color: var(--ink); font-weight: 600; text-underline-offset: 3px; }
 .cuisines { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.cuisine { padding-right: 16px; justify-content: flex-start; }
+.cuisine { padding-right: 16px; justify-content: center; }
 .cuisine .who-fits { font-family: var(--font-mono); margin-top: 4px; display: flex; flex-wrap: wrap; gap: 0 14px; }
 .cuisine.best { grid-column: 1 / -1; padding-block: 18px; }
 .cuisine.best b { font-family: var(--font-display); font-weight: 400; font-size: var(--step-3); line-height: 1.05; }
 .cuisine.best small { font-size: 0.95rem; }
 .cuisine.best b { margin-bottom: 4px; }
 .pinned { position: sticky; bottom: 0; z-index: 2; background: var(--bg); padding-block: 12px max(12px, env(safe-area-inset-bottom, 0px)); }
-.cuisine .because { margin-top: 6px; }
 .tag { font-size: 0.85rem; font-weight: 650; color: var(--ketchup); }
 @media (max-width: 560px) {
   .opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -314,7 +318,7 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
 (() => {
   // ---------- Labels ----------
   const FLAVOR = { savory: "Savory", cheesy: "Cheesy", spicy: "Spicy", tangy: "Tangy", sweet: "Sweet", smoky: "Smoky", garlicky: "Garlicky", fresh: "Fresh & herby" };
-  const TEXTURE = { crispy: "Crispy", saucy: "Saucy", chewy: "Noodly", soupy: "Soupy" };
+  const TEXTURE = { crispy: "Crispy", saucy: "Saucy", chewy: "Chewy", soupy: "Soupy" };
   const BASE = { noodles: "Noodles", rice: "Rice", bread: "Bread", greens: "Greens" };
   const PROTEIN = { chicken: "chicken", red: "beef or lamb", pork: "pork", seafood: "seafood", veggie: "tofu or veggies" };
 
@@ -323,25 +327,31 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
   const CUISINES = {
     italian: { l: "Italian", from: ["Italian", "Italian-American"] },
     mexican: { l: "Mexican", from: ["Mexican", "Tex-Mex", "Baja Mexican"] },
-    american: { l: "American", from: ["American", "Modern American", "New England", "Deli", "Diner", "Café", "Snack dinner"] },
+    american: { l: "American", from: ["American", "Modern American", "New England", "Deli", "Diner", "Café", "Snack dinner", "Home cooking", "Chicago", "Californian", "Midwestern"] },
     southern: { l: "Southern & Cajun", from: ["Southern", "Cajun"] },
-    chinese: { l: "Chinese", from: ["Chinese", "Chinese-American", "Sichuan", "Cantonese", "Shanghainese"] },
+    chinese: { l: "Chinese & Taiwanese", from: ["Chinese", "Chinese-American", "Sichuan", "Cantonese", "Shanghainese", "Taiwanese"] },
     japanese: { l: "Japanese", from: ["Japanese"] },
     korean: { l: "Korean", from: ["Korean"] },
     thai: { l: "Thai", from: ["Thai", "Northern Thai"] },
     vietnamese: { l: "Vietnamese", from: ["Vietnamese"] },
-    seasian: { l: "Southeast Asian", from: ["Southeast Asian", "Malaysian", "Singaporean", "Indonesian", "Filipino"] },
+    seasian: { l: "Southeast Asian", from: ["Southeast Asian", "Malaysian", "Singaporean", "Indonesian", "Cambodian", "Burmese"] },
+    filipino: { l: "Filipino", from: ["Filipino"] },
     indian: { l: "Indian", from: ["Indian", "South Indian"] },
-    mideast: { l: "Middle Eastern & North African", from: ["Middle Eastern", "Lebanese", "North African", "Moroccan"] },
+    mideast: { l: "Middle Eastern & North African", from: ["Middle Eastern", "Lebanese", "Israeli", "Egyptian", "North African", "Moroccan"] },
+    turkish: { l: "Turkish", from: ["Turkish"] },
+    persian: { l: "Persian", from: ["Persian"] },
     greek: { l: "Greek & Mediterranean", from: ["Greek", "Mediterranean"] },
     french: { l: "French", from: ["French"] },
     spanish: { l: "Spanish", from: ["Spanish"] },
-    european: { l: "British, German & Polish", from: ["British", "German", "Polish"] },
-    latin: { l: "Latin & Caribbean", from: ["Latin", "Caribbean", "Peruvian", "Venezuelan", "Brazilian", "Jamaican", "Cuban", "Argentinian", "Salvadoran"] },
-    african: { l: "West African & Ethiopian", from: ["West African", "Ethiopian"] },
+    european: { l: "British, German & Nordic", from: ["British", "Irish", "German", "Swiss", "Scandinavian"] },
+    eastern: { l: "Eastern European", from: ["Eastern European", "Polish", "Ukrainian", "Russian", "Hungarian", "Georgian"] },
+    latin: { l: "Latin American", from: ["Latin", "Latin American", "Peruvian", "Venezuelan", "Brazilian", "Argentinian", "Colombian", "Salvadoran"] },
+    caribbean: { l: "Caribbean", from: ["Caribbean", "Jamaican", "Cuban", "Puerto Rican", "Trinidadian", "Haitian"] },
+    african: { l: "African", from: ["African", "West African", "Ethiopian", "Kenyan", "South African"] },
     hawaiian: { l: "Hawaiian", from: ["Hawaiian"] },
     other: { l: "Your own favorites", from: [] },
   };
+  const HOMEY = "Home cooking";
   const CUISINE_OF = Object.fromEntries(Object.entries(CUISINES).flatMap(([k, c]) => c.from.map(name => [name.toLowerCase(), k])));
 
   // ---------- Questions ----------
@@ -390,16 +400,22 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
       { v: "greens", l: "Greens", s: "Salad as the main event" },
       { v: "none", l: "None of those", s: "Soups, stews, potatoes, plates" } ] },
     { id: "protein", q: "Any protein in mind?", has: (d, v) => d.p.includes(v), opts: [
-      { v: "chicken", l: "Chicken", s: "Always reliable" },
+      { v: "chicken", l: "Chicken & poultry", s: "Turkey and duck count" },
       { v: "red", l: "Beef or lamb", s: "Something meaty" },
       { v: "pork", l: "Pork", s: "Bacon counts" },
       { v: "seafood", l: "Fish & seafood", s: "Shrimp counts too" },
       { v: "veggie", l: "Veggie or tofu", s: "No meat needed" } ] },
     { id: "method", q: "How is this food getting to you?", opts: [
-      { v: "home", l: "Cooking at home", s: "Keep it doable" },
+      { v: "home", l: "Cooking at home", s: "We'll ask how much effort" },
       { v: "order", l: "Ordering in", s: "Couch, sweatpants" },
       { v: "out", l: "Going out", s: "Make an evening of it" } ] },
+    // Only asked when cooking at home is one of the answers.
+    { id: "effort", q: "How much cooking are you up for?", when: S => S.method.includes("home"), has: (d, v) => d.e === v, opts: [
+      { v: 1, l: "Quick & easy", s: "Few steps, few dishes to wash" },
+      { v: 2, l: "Some cooking", s: "A normal weeknight dinner" },
+      { v: 3, l: "A project", s: "I've got time and I want to cook" } ] },
   ];
+  const EFFORT = ["Quick & easy", "Some cooking", "A project"];
   const OPTION_COUNT = Object.fromEntries([...MOOD, ...NARROW].map(q => [q.id, q.opts.length]));
 
   // ---------- Dishes ----------
@@ -556,6 +572,447 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
     ["Pupusas","Salvadoran",2,2,"cheesy,savory,tangy",0,"h","crispy","bread","pork,veggie","d",1,2,"Griddled corn cakes filled with cheese and beans, with pickled slaw."],
     ["Bangers & mash","British",3,3,"savory",0,"h","saucy","none","pork","dg",0,1,"Sausages, buttery mash and onion gravy."],
     ["Currywurst","German",3,2,"savory,tangy,sweet",0,"h","crispy,saucy","none","pork","",1,1,"Sliced sausage in curry ketchup, with fries."],
+    ["Grilled cheese","Home cooking",2,1,"cheesy,savory",0,"h","crispy","bread","veggie","dg",0,1,"Buttery, golden and gooey. Ready in ten minutes."],
+    ["BLT","Home cooking",1,1,"savory,smoky,fresh",0,"c","crispy","bread","pork","g",0,1,"Crisp bacon, ripe tomato and plenty of mayo."],
+    ["Turkey & avocado wrap","Home cooking",1,1,"savory,fresh",0,"c","","bread","chicken","g",0,1,"Rolled up in a minute, no stove needed."],
+    ["Tuna salad sandwich","Home cooking",1,1,"savory,tangy",0,"c","","bread","seafood","g",0,1,"Pantry tuna, celery and mayo on toast."],
+    ["Egg salad sandwich","Home cooking",2,1,"savory,tangy",0,"c","saucy","bread","veggie","g",0,1,"Creamy, mustardy and better on soft bread."],
+    ["Chicken salad sandwich","Home cooking",2,2,"savory,tangy,fresh",0,"c","saucy","bread","chicken","g",0,1,"Good use for leftover chicken, with grapes or celery."],
+    ["PB&J","Home cooking",2,1,"sweet",0,"c","","bread","veggie","g",0,1,"Still works. Toast the bread if you're feeling fancy."],
+    ["Instant ramen with an egg","Home cooking",2,2,"savory,garlicky",1,"h","soupy,chewy","noodles","chicken","g",0,1,"The packet, upgraded with an egg and scallions."],
+    ["Scrambled eggs & toast","Home cooking",1,1,"savory",0,"h","","bread","veggie","dg",0,1,"Breakfast for dinner with five minutes of effort."],
+    ["Loaded omelet","Home cooking",2,2,"savory,cheesy",0,"h","","none","veggie,pork","d",0,1,"Cheese, peppers and anything that needs using up."],
+    ["Buttered noodles","Home cooking",2,1,"savory",0,"h","chewy","noodles","veggie","dg",0,1,"Butter, parmesan, black pepper. Pure comfort."],
+    ["Pasta salad","Home cooking",2,2,"tangy,fresh,savory",0,"c","chewy","noodles","veggie,chicken","dg",0,1,"Cold pasta, crunchy vegetables and zippy dressing."],
+    ["Fish sticks & tater tots","Home cooking",2,1,"savory",0,"h","crispy","none","seafood","g",0,1,"Straight from the freezer to the oven. No shame."],
+    ["Sheet-pan sausage & veggies","Home cooking",2,2,"savory,smoky",0,"h","crispy","none","pork","",0,1,"One pan, a hot oven and almost no dishes."],
+    ["Chicken & rice casserole","Home cooking",3,3,"savory,cheesy",0,"h","saucy","rice","chicken","dg",0,1,"Creamy, bubbly and even better tomorrow."],
+    ["Tuna noodle casserole","Home cooking",3,3,"savory,cheesy",0,"h","saucy","noodles","seafood","dg",0,1,"Creamy noodles under a crunchy top."],
+    ["Sloppy joes","Home cooking",3,2,"savory,sweet,tangy",0,"h","saucy","bread","red","g",0,1,"Saucy ground beef on a bun. Bring napkins."],
+    ["Stuffed sweet potato","Home cooking",2,2,"sweet,smoky,savory",0,"h","","none","veggie","",0,1,"Roasted soft and piled with black beans and salsa."],
+    ["Pork chops & applesauce","Home cooking",2,2,"savory,sweet",0,"h","","none","pork","",0,1,"Seared chops with something sweet on the side."],
+    ["Meatloaf & mashed potatoes","Home cooking",3,3,"savory,sweet",0,"h","saucy","none","red","dg",0,2,"Ketchup glaze, buttery mash, green beans if you must."],
+    ["Roast chicken & potatoes","Home cooking",2,3,"savory,garlicky",0,"h","crispy","none","chicken","",0,2,"Crackly skin and potatoes cooked in the drippings."],
+    ["Rotisserie chicken & salad","Home cooking",1,2,"savory,fresh",0,"h","","greens","chicken","",0,1,"Someone else cooked the chicken. You open a bag of greens."],
+    ["Pot roast","Home cooking",3,3,"savory",0,"h","saucy","none","red","g",0,3,"Beef, carrots and potatoes cooked until they fall apart."],
+    ["Beef stew","Home cooking",3,3,"savory",0,"h","soupy,saucy","none","red","g",0,2,"Thick, beefy and made for cold nights."],
+    ["Chicken pot pie","Home cooking",3,3,"savory",0,"h","saucy,crispy","none","chicken","dg",0,3,"Creamy chicken and peas under flaky pastry."],
+    ["Roast turkey dinner","American",3,3,"savory,sweet",0,"h","saucy","none","chicken","dg",0,3,"Turkey, stuffing, gravy and cranberry, any month you like."],
+    ["Salisbury steak","American",3,3,"savory",0,"h","saucy","none","red","g",0,2,"Beef patties in onion and mushroom gravy."],
+    ["Steak & baked potato","American",3,3,"savory,garlicky",0,"h","crispy","none","red","d",0,2,"A good sear and a potato with everything on it."],
+    ["Surf & turf","American",3,3,"savory,garlicky",0,"h","","none","seafood","d",0,2,"Steak and shrimp, because choosing is hard."],
+    ["Crab cakes","American",2,2,"savory,fresh,tangy",0,"h","crispy","none","seafood","g",0,2,"Mostly crab, barely held together, lemon on top."],
+    ["Shrimp cocktail","American",1,1,"tangy,fresh",0,"c","","none","seafood","",0,1,"Cold shrimp and horseradishy cocktail sauce."],
+    ["Fried fish sandwich","American",3,2,"savory,tangy",0,"h","crispy","bread","seafood","dg",0,2,"Crispy fillet, tartar sauce and a slice of cheese."],
+    ["Hot dogs","American",2,1,"savory,smoky,tangy",0,"h","","bread","pork,red,veggie","g",0,1,"Mustard, relish, onions. Ketchup is your business."],
+    ["Chili dog","American",3,2,"savory,smoky,cheesy,spicy",1,"h","saucy","bread","red","dg",0,1,"A hot dog buried in chili and cheese."],
+    ["Turkey burger","American",2,2,"savory,fresh",0,"h","","bread","chicken","g",0,1,"The lighter burger, good with avocado."],
+    ["Lettuce-wrapped burger","American",1,2,"savory,fresh,tangy",0,"h","crispy","greens","red","d",0,1,"All the burger flavor, none of the bun."],
+    ["Crispy chicken sandwich","American",3,3,"savory,tangy",0,"h","crispy","bread","chicken","dg",0,2,"Fried thigh, pickles and mayo on a soft bun."],
+    ["Grilled chicken sandwich","American",2,2,"savory,smoky,fresh",0,"h","","bread","chicken","g",0,1,"Lettuce, tomato and a little char."],
+    ["Chicken tenders & fries","American",3,2,"savory",0,"h","crispy","none","chicken","g",0,2,"With every dipping sauce you own."],
+    ["Mozzarella sticks","American",3,1,"cheesy,savory",0,"h","crispy","none","veggie","dg",0,2,"Crisp outside, molten inside, marinara for dunking."],
+    ["Chili cheese fries","American",3,2,"cheesy,savory,spicy",1,"h","crispy,saucy","none","red,veggie","d",0,1,"A fork-required pile of fries."],
+    ["Buffalo chicken wrap","American",2,2,"spicy,tangy",2,"h","crispy","bread","chicken","dg",0,1,"Hot sauce, ranch and crunchy lettuce."],
+    ["Deep-dish pizza","Chicago",3,3,"cheesy,savory,tangy",0,"h","saucy,crispy","bread","pork,veggie","dg",0,3,"More casserole than pizza, in a good way."],
+    ["Italian beef sandwich","Chicago",3,3,"savory,spicy,garlicky",1,"h","soupy","bread","red","g",1,3,"Thin beef and giardiniera on a roll dunked in jus."],
+    ["French dip","American",3,2,"savory,cheesy",0,"h","soupy","bread","red","dg",0,2,"Roast beef and melted cheese with broth for dipping."],
+    ["Patty melt","Diner",3,3,"savory,cheesy",0,"h","crispy","bread","red","dg",0,1,"Burger, Swiss and sweet onions on griddled rye."],
+    ["Diner breakfast plate","Diner",3,3,"savory,smoky",0,"h","crispy","none","pork","g",0,1,"Eggs, bacon, hash browns and toast, all day."],
+    ["Corned beef hash","Diner",3,2,"savory",0,"h","crispy","none","red","",0,1,"Crusty potatoes and beef with eggs on top."],
+    ["Eggs Benedict","Diner",3,2,"savory,tangy",0,"h","saucy","bread","pork","dg",0,3,"Poached eggs, ham and hollandaise on a muffin."],
+    ["Blueberry waffles","Diner",2,2,"sweet",0,"h","crispy","bread","veggie","dg",0,1,"Crisp squares full of syrup."],
+    ["Bacon, egg & cheese","Deli",3,2,"savory,cheesy,smoky",0,"h","","bread","pork,veggie","dg",0,1,"The corner-store classic on a roll."],
+    ["Bagel & lox","Deli",2,1,"savory,fresh,tangy",0,"c","chewy","bread","seafood","dg",0,1,"Smoked salmon, cream cheese, capers and onion."],
+    ["Pastrami on rye","Deli",3,3,"savory,smoky,tangy",0,"h","","bread","red","g",0,1,"Piled high with mustard and a pickle."],
+    ["Italian sub","Deli",2,3,"savory,tangy,fresh",0,"c","","bread","pork","dg",0,1,"Cured meats, provolone, oil and vinegar."],
+    ["Matzo ball soup","Deli",1,2,"savory,fresh",0,"h","soupy","none","chicken","g",0,2,"Fluffy dumplings in golden chicken broth."],
+    ["Baked cod with breadcrumbs","New England",1,2,"savory,fresh",0,"h","crispy","none","seafood","dg",0,1,"Mild, flaky fish with a buttery, lemony crust."],
+    ["Steamers & corn","New England",2,2,"savory,fresh",0,"h","","none","seafood","d",1,2,"Clams, sweet corn and a lot of melted butter."],
+    ["Cioppino","Californian",2,3,"tangy,savory,garlicky",1,"h","soupy","none","seafood","",1,2,"Tomato and wine stew packed with shellfish."],
+    ["Chicken wild rice soup","Midwestern",2,2,"savory",0,"h","soupy","rice","chicken","dg",0,2,"Creamy, nutty and very Minnesota."],
+    ["Broccoli cheddar soup","American",3,2,"cheesy,savory",0,"h","soupy,saucy","none","veggie","dg",0,1,"Basically cheese sauce with a vegetable in it."],
+    ["Loaded potato soup","American",3,2,"savory,cheesy,smoky",0,"h","soupy,saucy","none","pork,veggie","dg",0,2,"A baked potato you can eat with a spoon."],
+    ["Split pea soup","American",2,2,"smoky,savory",0,"h","soupy","none","pork","",0,1,"Thick, smoky and mostly hands-off."],
+    ["Butternut squash soup","American",1,1,"sweet,savory",0,"h","soupy,saucy","none","veggie","d",0,1,"Silky, a little sweet, good with crusty bread."],
+    ["Vegetable soup","Home cooking",1,1,"fresh,savory",0,"h","soupy","none","veggie","",0,1,"Clears out the fridge and feels like a reset."],
+    ["Chinese chicken salad","Californian",1,2,"tangy,sweet,fresh",0,"c","crispy","greens","chicken","g",0,1,"Cabbage, crunchy noodles and sesame dressing."],
+    ["Kale & quinoa salad","Californian",1,2,"fresh,tangy",0,"c","crispy","greens","veggie","",0,1,"Lemony, nutty and surprisingly filling."],
+    ["Southwest salad","American",2,2,"smoky,fresh,tangy",1,"c","crispy","greens","chicken,veggie","d",0,1,"Black beans, corn, avocado and chipotle dressing."],
+    ["Wedge salad","American",2,1,"cheesy,smoky,fresh",0,"c","crispy","greens","pork","d",0,1,"Iceberg, blue cheese and bacon. Knife and fork."],
+    ["Spinach & strawberry salad","American",1,1,"sweet,fresh,tangy",0,"c","crispy","greens","veggie","d",0,1,"Goat cheese, nuts and a sweet vinaigrette."],
+    ["Harvest bowl","Californian",1,2,"sweet,savory,fresh",0,"c","crispy","greens","chicken,veggie","dg",0,1,"Roasted sweet potato, apple, grains and greens."],
+    ["Zucchini noodles with pesto","Californian",1,1,"fresh,garlicky",0,"h","","none","veggie","d",1,1,"All the pesto without the pasta."],
+    ["Yogurt, granola & berries","Café",1,1,"sweet,tangy,fresh",0,"c","crispy","none","veggie","dg",0,1,"Cold, crunchy and done in two minutes."],
+    ["Cottage cheese & fruit bowl","Café",1,1,"sweet,fresh",0,"c","","none","veggie","d",0,1,"High protein, zero cooking."],
+    ["Overnight oats","Café",2,1,"sweet",0,"c","saucy","none","veggie","dg",0,1,"Creamy oats with peanut butter and banana."],
+    ["Quiche & side salad","Café",2,2,"savory,cheesy",0,"h","crispy","none","veggie,pork","dg",0,2,"A warm slice and something green."],
+    ["Biscuits & gravy","Southern",3,2,"savory",0,"h","saucy","bread","pork","dg",0,2,"Fluffy biscuits under peppery sausage gravy."],
+    ["Chicken-fried steak","Southern",3,3,"savory",0,"h","crispy,saucy","none","red","dg",0,3,"Crunchy, smothered in cream gravy."],
+    ["Nashville hot chicken","Southern",3,2,"spicy,savory",2,"h","crispy","bread","chicken","dg",1,3,"Cayenne-red fried chicken on white bread with pickles."],
+    ["Smoked brisket plate","Southern",3,3,"smoky,savory",0,"h","","none","red","",0,3,"Black bark, pink ring, sauce on the side."],
+    ["BBQ chicken & slaw","Southern",2,3,"smoky,sweet,tangy",0,"h","","none","chicken","",0,2,"Sticky grilled chicken with cool, crunchy slaw."],
+    ["Pimento cheese sandwich","Southern",3,1,"cheesy,savory,tangy",0,"c","saucy","bread","veggie","dg",1,1,"Sharp cheddar, pimentos and mayo on soft bread."],
+    ["Catfish & hush puppies","Southern",3,3,"savory",0,"h","crispy","none","seafood","dg",1,3,"Cornmeal-crusted fish with sweet, crispy fritters."],
+    ["Chicken & dumplings","Southern",3,2,"savory",0,"h","soupy,saucy","none","chicken","dg",0,2,"Thick chicken stew with pillowy dumplings."],
+    ["Red beans & rice","Cajun",3,3,"savory,smoky",1,"h","saucy","rice","pork,veggie","",0,2,"Creamy beans cooked low with smoked sausage."],
+    ["Jambalaya","Cajun",3,3,"savory,spicy,smoky",1,"h","","rice","chicken,pork,seafood","",0,2,"One pot of rice, sausage, shrimp and spice."],
+    ["Crawfish étouffée","Cajun",3,2,"savory,spicy",1,"h","saucy","rice","seafood","dg",2,3,"Shellfish smothered in a buttery, peppery sauce."],
+    ["Shrimp po' boy","Cajun",3,3,"savory,tangy",1,"h","crispy","bread","seafood","g",1,2,"Fried shrimp and remoulade on crackly French bread."],
+    ["Seafood boil","Cajun",2,3,"spicy,garlicky,savory",2,"h","","none","seafood","d",1,2,"Shrimp, crab, corn and potatoes dumped on the table."],
+    ["Blackened fish","Cajun",1,2,"spicy,smoky,savory",1,"h","crispy","none","seafood","d",0,1,"A fast, fiery crust over flaky fish."],
+    ["Muffuletta","Cajun",3,3,"savory,tangy",0,"c","","bread","pork","dg",1,1,"Cured meats, cheese and olive salad on a huge round loaf."],
+    ["Cajun chicken pasta","Cajun",3,3,"savory,spicy,cheesy",1,"h","saucy","noodles","chicken","dg",0,1,"Creamy, peppery and ready in half an hour."],
+    ["Fettuccine Alfredo","Italian-American",3,3,"cheesy,savory",0,"h","saucy,chewy","noodles","veggie,chicken,seafood","dg",0,1,"Butter, cream and a snowfall of parmesan."],
+    ["Spaghetti with marinara","Italian-American",2,2,"tangy,garlicky,savory",0,"h","saucy,chewy","noodles","veggie","g",0,1,"A jar or a quick simmer. Always works."],
+    ["Baked ziti","Italian-American",3,3,"cheesy,savory,tangy",0,"h","saucy","noodles","veggie,red","dg",0,2,"All the joy of lasagna, half the work."],
+    ["Meatball sub","Italian-American",3,3,"savory,cheesy,tangy",0,"h","saucy","bread","red","dg",0,1,"Saucy meatballs and melted provolone on a roll."],
+    ["Garlic bread pizza","Italian-American",2,1,"cheesy,garlicky",0,"h","crispy","bread","veggie,pork","dg",0,1,"French bread, sauce, cheese, broiler. Done."],
+    ["White pizza","Italian-American",3,2,"cheesy,garlicky",0,"h","crispy,chewy","bread","veggie","dg",0,2,"Ricotta, mozzarella and garlic, no tomato."],
+    ["Calzone","Italian-American",3,3,"cheesy,savory",0,"h","crispy,chewy","bread","pork,veggie","dg",0,2,"A folded pizza with a molten middle."],
+    ["Chicken piccata","Italian-American",2,2,"tangy,savory",0,"h","saucy","none","chicken","dg",0,2,"Thin cutlets in lemon, butter and capers."],
+    ["Chicken Marsala","Italian-American",2,2,"savory,sweet",0,"h","saucy","none","chicken","dg",0,2,"Mushrooms and sweet wine sauce over tender chicken."],
+    ["Eggplant parm","Italian-American",3,3,"cheesy,tangy,savory",0,"h","crispy,saucy","none","veggie","dg",0,3,"Crisp eggplant layered with sauce and mozzarella."],
+    ["Minestrone","Italian",1,2,"fresh,savory,tangy",0,"h","soupy","noodles","veggie","g",0,1,"Beans, vegetables and little pasta in tomato broth."],
+    ["Italian wedding soup","Italian-American",1,2,"savory,fresh",0,"h","soupy","noodles","pork,red","dg",0,2,"Tiny meatballs and greens in clear broth."],
+    ["Pasta e fagioli","Italian",2,2,"savory,garlicky",0,"h","soupy","noodles","veggie,pork","dg",0,1,"Pasta and beans, thick enough to count as a stew."],
+    ["Aglio e olio","Italian",2,2,"garlicky,spicy",1,"h","chewy","noodles","veggie","g",0,1,"Spaghetti, garlic, olive oil and chili. Fifteen minutes."],
+    ["Rigatoni Bolognese","Italian",3,3,"savory",0,"h","saucy,chewy","noodles","red","dg",0,3,"Slow-cooked meat sauce that clings to every ridge."],
+    ["Amatriciana","Italian",2,2,"savory,tangy,spicy",1,"h","saucy,chewy","noodles","pork","dg",1,1,"Tomato, crisp guanciale and a little chili."],
+    ["Spaghetti puttanesca","Italian",2,2,"tangy,savory,garlicky",1,"h","saucy,chewy","noodles","seafood","g",1,1,"Olives, capers and anchovies. Salty in the best way."],
+    ["Linguine with clams","Italian",2,2,"garlicky,savory,fresh",0,"h","chewy","noodles","seafood","g",1,2,"White wine, garlic and briny clams."],
+    ["Ravioli","Italian",2,2,"cheesy,savory",0,"h","saucy,chewy","noodles","veggie,red","dg",0,1,"Store-bought is fine. Brown butter makes it special."],
+    ["Tortellini in broth","Italian",2,2,"savory,cheesy",0,"h","soupy,chewy","noodles","pork,veggie","dg",0,1,"Little stuffed pasta in a warm, simple broth."],
+    ["Caponata & bread","Italian",1,1,"tangy,sweet,savory",0,"c","","bread","veggie","g",2,2,"Sweet-and-sour eggplant piled on toast."],
+    ["Bruschetta","Italian",1,1,"fresh,garlicky,tangy",0,"c","crispy","bread","veggie","g",0,1,"Garlicky toast with juicy tomato and basil."],
+    ["Prosciutto & arugula flatbread","Italian",2,2,"savory,fresh,cheesy",0,"h","crispy","bread","pork","dg",0,1,"Salty ham and peppery greens on hot bread."],
+    ["Osso buco","Italian",3,3,"savory",0,"h","saucy","none","red","dg",2,3,"Braised veal shank with lemony gremolata."],
+    ["Polenta with mushrooms","Italian",2,2,"savory,cheesy",0,"h","saucy","none","veggie","d",1,1,"Creamy cornmeal under garlicky mushrooms."],
+    ["Breakfast tacos","Tex-Mex",2,1,"savory,cheesy,fresh",1,"h","","bread","pork,veggie","dg",0,1,"Eggs, potato and salsa in warm tortillas."],
+    ["Ground beef tacos","Tex-Mex",2,2,"savory,cheesy,fresh",1,"h","crispy","bread","red","d",0,1,"Crunchy shells, seasoned beef, shredded lettuce."],
+    ["Taco salad","Tex-Mex",2,2,"savory,fresh,cheesy",1,"c","crispy","greens","red,chicken,veggie","d",0,1,"All the taco parts in a crunchy bowl."],
+    ["Chicken tortilla soup","Tex-Mex",2,2,"savory,spicy,tangy",1,"h","soupy,crispy","none","chicken","d",0,1,"Smoky tomato broth, avocado and crisp tortilla strips."],
+    ["Bean & cheese burrito","Tex-Mex",2,2,"savory,cheesy",0,"h","","bread","veggie","dg",0,1,"Cheap, filling and microwave-friendly."],
+    ["Queso & chips","Tex-Mex",3,1,"cheesy,spicy",1,"h","crispy,saucy","none","veggie","d",0,1,"Technically a dip. Emotionally a dinner."],
+    ["Cheese enchiladas","Tex-Mex",3,3,"cheesy,savory,spicy",1,"h","saucy","bread","veggie","dg",0,2,"Red chili sauce and a lot of melted cheese."],
+    ["Carne asada tacos","Mexican",2,2,"smoky,savory,fresh",1,"h","","bread","red","",0,2,"Charred steak, onion, cilantro and lime."],
+    ["Carnitas","Mexican",3,2,"savory,tangy",0,"h","crispy","bread","pork","",0,3,"Slow-cooked pork crisped at the edges."],
+    ["Tinga tostadas","Mexican",2,2,"smoky,spicy,savory",1,"h","crispy","bread","chicken","d",1,2,"Chipotle chicken on crunchy tortillas with crema."],
+    ["Torta","Mexican",3,3,"savory,fresh,spicy",1,"h","crispy","bread","pork,chicken,red","dg",0,1,"A loaded sandwich with beans, avocado and jalapeño."],
+    ["Chicken mole","Mexican",3,3,"savory,spicy,sweet",1,"h","saucy","rice","chicken","g",2,3,"Dark, complex sauce of chilies, nuts and chocolate."],
+    ["Chiles rellenos","Mexican",3,2,"cheesy,savory,spicy",1,"h","crispy,saucy","none","veggie","dg",1,3,"Stuffed peppers fried in airy egg batter."],
+    ["Tamales","Mexican",2,2,"savory,spicy",1,"h","","none","pork,chicken,veggie","",0,3,"Soft corn masa steamed around a savory filling."],
+    ["Elote bowl","Mexican",2,1,"sweet,cheesy,tangy",1,"h","","none","veggie","d",0,1,"Street corn off the cob with lime, chili and cotija."],
+    ["Huevos rancheros","Mexican",2,2,"savory,tangy,spicy",1,"h","saucy","bread","veggie","d",0,1,"Fried eggs on tortillas under warm salsa."],
+    ["Shrimp aguachile","Mexican",1,1,"spicy,tangy,fresh",2,"c","","none","seafood","",2,1,"Raw shrimp in lime and green chili. Bright and fierce."],
+    ["Coctel de camarones","Mexican",1,1,"tangy,fresh,sweet",1,"c","","none","seafood","",1,1,"Chilled shrimp, avocado and tomato in a glass."],
+    ["Sopes","Mexican",2,2,"savory,fresh,cheesy",1,"h","crispy","none","chicken,red,veggie","d",1,2,"Thick corn cakes topped with beans, meat and salsa."],
+    ["Caldo de res","Mexican",2,3,"savory,fresh",0,"h","soupy","none","red","",1,3,"Beef and big pieces of vegetable in clear broth."],
+    ["Mexican street corn salad","Mexican",1,1,"fresh,tangy,cheesy",1,"c","crispy","greens","veggie","d",0,1,"Corn, greens, lime and salty cheese."],
+    ["Orange chicken","Chinese-American",3,2,"sweet,tangy",0,"h","crispy,saucy","rice","chicken","g",0,2,"Sticky, citrusy and gone in minutes."],
+    ["Sesame chicken","Chinese-American",3,2,"sweet,savory",0,"h","crispy,saucy","rice","chicken","g",0,2,"Honeyed glaze and toasted sesame seeds."],
+    ["Chicken lo mein","Chinese-American",2,2,"savory",0,"h","chewy","noodles","chicken,pork,seafood,veggie","g",0,1,"Soft noodles and vegetables in soy and sesame."],
+    ["Sweet & sour pork","Chinese-American",3,2,"sweet,tangy",0,"h","crispy,saucy","rice","pork","g",0,2,"Crispy pork, pineapple and peppers."],
+    ["Egg drop soup","Chinese-American",1,1,"savory",0,"h","soupy","none","chicken","",0,1,"Silky ribbons of egg in broth. Five minutes."],
+    ["Hot & sour soup","Chinese-American",1,1,"tangy,spicy,savory",1,"h","soupy","none","pork,veggie","g",0,2,"Peppery, vinegary and full of mushrooms and tofu."],
+    ["Egg rolls","Chinese-American",2,1,"savory",0,"h","crispy","none","pork,veggie","g",0,2,"Shatteringly crisp with duck sauce."],
+    ["Moo shu pork","Chinese-American",2,2,"savory,sweet",0,"h","","bread","pork,chicken","g",0,2,"Stir-fried cabbage and pork in thin pancakes."],
+    ["Kung pao chicken","Sichuan",2,2,"spicy,savory,sweet",2,"h","saucy","rice","chicken,veggie","g",0,2,"Peanuts, dried chilies and a glossy sauce."],
+    ["Twice-cooked pork","Sichuan",3,2,"spicy,savory",2,"h","saucy","rice","pork","g",2,2,"Thin pork belly stir-fried with leeks and chili bean paste."],
+    ["Sichuan hot pot","Sichuan",3,3,"spicy,savory,garlicky",2,"h","soupy","none","red,pork,seafood,veggie","g",2,2,"A bubbling, numbing broth you cook everything in."],
+    ["Chongqing chicken","Sichuan",2,2,"spicy,savory",2,"h","crispy","rice","chicken","g",2,3,"Crunchy chicken hidden in a mountain of chilies."],
+    ["Smashed cucumber salad","Chinese",1,1,"garlicky,tangy,fresh",1,"c","crispy","none","veggie","g",1,1,"Cold, crunchy and slick with garlic and vinegar."],
+    ["Scallion pancakes","Chinese",2,1,"savory",0,"h","crispy,chewy","bread","veggie","g",0,2,"Flaky layers with a soy dipping sauce."],
+    ["Tomato & egg stir-fry","Chinese",2,2,"savory,sweet,tangy",0,"h","saucy","rice","veggie","",1,1,"Soft eggs and juicy tomato over rice. Pure home food."],
+    ["Egg fried rice","Chinese",2,2,"savory",0,"h","chewy","rice","veggie","g",0,1,"Leftover rice, two eggs and a hot pan."],
+    ["Garlic green beans & rice","Chinese",1,1,"garlicky,savory",1,"h","crispy","rice","veggie,pork","g",0,1,"Blistered beans with lots of garlic."],
+    ["Congee","Cantonese",1,2,"savory",0,"h","soupy","rice","chicken,pork,veggie","g",1,1,"Silky rice porridge with ginger and scallion."],
+    ["Char siu with rice","Cantonese",2,2,"sweet,savory,smoky",0,"h","","rice","pork","g",1,3,"Sticky, red-edged barbecue pork."],
+    ["Dim sum spread","Cantonese",2,3,"savory,sweet",0,"h","chewy","none","pork,seafood,veggie","g",1,3,"Baskets of dumplings, buns and rolls to share."],
+    ["Beef chow fun","Cantonese",3,3,"savory,smoky",0,"h","chewy","noodles","red","g",1,2,"Wide rice noodles with smoky wok flavor."],
+    ["Steamed fish with ginger","Cantonese",1,2,"fresh,savory",0,"h","","rice","seafood","g",1,1,"Delicate fish with scallion, soy and hot oil."],
+    ["Salt & pepper shrimp","Cantonese",2,2,"savory,garlicky,spicy",1,"h","crispy","none","seafood","g",1,2,"Crackly shrimp tossed with chili and garlic."],
+    ["Peking duck","Chinese",3,3,"savory,sweet",0,"h","crispy","bread","chicken","g",2,3,"Lacquered skin, thin pancakes, hoisin and scallion."],
+    ["Lamb noodle soup","Chinese",2,3,"savory,spicy",1,"h","soupy,chewy","noodles","red","g",2,3,"Hand-pulled noodles in a rich, cumin-scented broth."],
+    ["Taiwanese beef noodle soup","Taiwanese",3,3,"savory,spicy",1,"h","soupy,chewy","noodles","red","g",1,3,"Braised beef and greens in deep soy broth."],
+    ["Lu rou fan","Taiwanese",3,2,"savory,sweet",0,"h","saucy","rice","pork","g",2,2,"Soy-braised pork belly spooned over rice."],
+    ["Gua bao","Taiwanese",2,1,"savory,sweet",0,"h","","bread","pork","g",1,3,"Pork belly, peanuts and pickles in a fluffy bun."],
+    ["Shoyu ramen","Japanese",2,3,"savory",0,"h","soupy,chewy","noodles","pork,chicken","g",0,3,"Clear soy broth, curly noodles and a soft egg."],
+    ["Miso soup & rice","Japanese",1,1,"savory,fresh",0,"h","soupy","rice","seafood","g",0,1,"Tofu, seaweed and broth. Quietly perfect."],
+    ["Onigiri","Japanese",1,1,"savory",0,"c","chewy","rice","seafood,veggie","g",1,1,"Rice balls with salmon or pickled plum in nori."],
+    ["Donburi with chicken & egg","Japanese",2,2,"savory,sweet",0,"h","saucy","rice","chicken","g",1,1,"Oyakodon: chicken and soft egg simmered over rice."],
+    ["Katsudon","Japanese",3,3,"savory,sweet",0,"h","crispy,saucy","rice","pork","g",1,2,"A fried cutlet and egg over rice."],
+    ["Tempura","Japanese",2,2,"savory",0,"h","crispy","rice","seafood,veggie","g",0,3,"Feather-light batter on shrimp and vegetables."],
+    ["Tempura soba","Japanese",2,2,"savory",0,"h","soupy,crispy,chewy","noodles","seafood,veggie","g",1,2,"Buckwheat noodles in broth with something crunchy on top."],
+    ["Yakisoba","Japanese",2,2,"savory,sweet",0,"h","chewy","noodles","pork,chicken,veggie","g",0,1,"Saucy fried noodles with cabbage and pickled ginger."],
+    ["Yakitori","Japanese",2,2,"smoky,savory,sweet",0,"h","","none","chicken","g",1,2,"Grilled skewers brushed with sweet soy."],
+    ["Karaage","Japanese",3,2,"savory,garlicky",0,"h","crispy","none","chicken","g",1,2,"Juicy, ginger-marinated fried chicken."],
+    ["Sukiyaki","Japanese",3,3,"sweet,savory",0,"h","soupy","none","red","g",2,2,"Thin beef simmered in sweet soy at the table."],
+    ["Shabu-shabu","Japanese",2,3,"savory,fresh",0,"h","soupy","none","red,pork,seafood","g",1,1,"Swish thin meat through broth, dip, repeat."],
+    ["Chirashi bowl","Japanese",1,2,"fresh,savory",0,"c","","rice","seafood","g",1,2,"Assorted sashimi scattered over sushi rice."],
+    ["Salmon rice bowl","Japanese",1,2,"savory,fresh",1,"h","crispy","rice","seafood","g",0,1,"Flaked salmon, avocado, soy and crispy seaweed."],
+    ["Spicy tuna crispy rice","Japanese",2,1,"spicy,savory,fresh",1,"c","crispy","rice","seafood","g",1,2,"Cool tuna on hot, crunchy rice squares."],
+    ["Takoyaki","Japanese",2,1,"savory,sweet",0,"h","crispy","none","seafood","g",2,3,"Octopus-filled batter balls with sweet sauce."],
+    ["Agedashi tofu","Japanese",1,1,"savory",0,"h","crispy,soupy","none","seafood","g",2,2,"Crisp-edged tofu in warm dashi."],
+    ["Miso black cod","Japanese",2,2,"sweet,savory",0,"h","","rice","seafood","g",2,2,"Buttery fish with a caramelized miso glaze."],
+    ["Omurice","Japanese",2,2,"savory,sweet",0,"h","","rice","chicken","dg",2,2,"Ketchup fried rice under a silky omelet."],
+    ["Seaweed & tofu salad","Japanese",1,1,"fresh,tangy,savory",0,"c","","greens","veggie","g",1,1,"Cool, slippery and sesame-dressed."],
+    ["Bulgogi","Korean",2,2,"sweet,savory,garlicky",0,"h","","rice","red","g",0,1,"Thin marinated beef, seared fast."],
+    ["Japchae","Korean",2,2,"savory,sweet",0,"h","chewy","noodles","red,veggie","g",1,2,"Glassy sweet potato noodles with vegetables."],
+    ["Kimchi fried rice","Korean",2,2,"savory,spicy,tangy",1,"h","chewy,crispy","rice","pork,veggie","g",0,1,"Old kimchi, old rice, one fried egg."],
+    ["Kimbap","Korean",1,2,"savory,fresh",0,"c","chewy","rice","red,veggie","g",1,2,"Seaweed rice rolls that travel well."],
+    ["Sundubu jjigae","Korean",2,2,"spicy,savory,garlicky",2,"h","soupy","rice","seafood,pork","g",1,2,"Custardy tofu in a bubbling red stew."],
+    ["Samgyetang","Korean",2,3,"savory,fresh",0,"h","soupy","rice","chicken","",2,3,"A whole small chicken stuffed with rice, in broth."],
+    ["Galbi","Korean",3,3,"sweet,smoky,savory",0,"h","","rice","red","g",1,2,"Grilled short ribs with a soy and pear marinade."],
+    ["Jajangmyeon","Korean",3,3,"savory,sweet",0,"h","saucy,chewy","noodles","pork","g",2,2,"Chewy noodles under dark, savory bean sauce."],
+    ["Seafood pancake","Korean",2,2,"savory",0,"h","crispy","none","seafood","g",1,2,"Scallions and squid in a crisp, lacy pancake."],
+    ["Spicy pork bulgogi","Korean",2,2,"spicy,sweet,garlicky",2,"h","saucy","rice","pork","g",1,1,"Gochujang pork, ready in fifteen minutes."],
+    ["Korean corn dogs","Korean",3,1,"cheesy,sweet,savory",0,"h","crispy","none","pork,veggie","dg",1,3,"Crunchy, sugar-dusted and full of mozzarella."],
+    ["Budae jjigae","Korean",3,3,"spicy,savory",2,"h","soupy,chewy","noodles","pork","dg",2,1,"Army stew: ramen, sausage and kimchi in one pot."],
+    ["Bibim guksu","Korean",1,2,"spicy,tangy,sweet",2,"c","chewy","noodles","veggie","g",2,1,"Cold noodles in a sweet, fiery sauce."],
+    ["Bossam","Korean",2,3,"savory,fresh",1,"h","","greens","pork","g",2,3,"Tender pork to wrap in cabbage with spicy radish."],
+    ["Seaweed soup","Korean",1,1,"savory",0,"h","soupy","rice","red,seafood","g",2,1,"Birthday soup, good any day."],
+    ["Korean rice bowl with tuna","Korean",1,2,"savory,spicy,fresh",1,"c","","rice","seafood","g",1,1,"Canned tuna, gochujang, sesame oil and greens."],
+    ["Drunken noodles","Thai",2,2,"spicy,savory,garlicky",2,"h","chewy","noodles","chicken,red,seafood,veggie","g",1,2,"Wide noodles, chilies and holy basil."],
+    ["Pad see ew","Thai",2,2,"savory,sweet,smoky",0,"h","chewy","noodles","chicken,red,veggie","g",0,2,"Charred wide noodles with egg and Chinese broccoli."],
+    ["Massaman curry","Thai",3,3,"savory,sweet,spicy",1,"h","saucy","rice","red,chicken","",1,2,"Mild, peanutty curry with potatoes."],
+    ["Panang curry","Thai",2,2,"savory,sweet,spicy",1,"h","saucy","rice","chicken,red,veggie","",1,1,"Thick coconut curry with lime leaf."],
+    ["Thai red curry","Thai",2,2,"spicy,savory,sweet",2,"h","saucy","rice","chicken,seafood,veggie","",0,1,"Coconut milk and a jar of paste. Weeknight easy."],
+    ["Tom kha soup","Thai",1,1,"tangy,savory,fresh",1,"h","soupy","none","chicken,seafood,veggie","",1,2,"Coconut broth with lime and lemongrass."],
+    ["Larb","Thai",1,1,"tangy,spicy,fresh",2,"h","","greens","chicken,pork","",2,1,"Minced meat, lime, herbs and toasted rice."],
+    ["Thai beef salad","Thai",1,1,"spicy,tangy,fresh",2,"c","","greens","red","",1,1,"Sliced steak with lime, chili and mint."],
+    ["Thai fried rice","Thai",2,2,"savory,garlicky",0,"h","chewy","rice","chicken,seafood,veggie","g",0,1,"Jasmine rice, egg, tomato and a squeeze of lime."],
+    ["Pineapple fried rice","Thai",2,2,"sweet,savory",0,"h","chewy","rice","seafood,chicken,veggie","g",0,2,"Curry-scented rice with cashews and pineapple."],
+    ["Thai grilled chicken & sticky rice","Thai",2,2,"smoky,savory,garlicky",1,"h","","rice","chicken","",2,2,"Lemongrass chicken with chili dipping sauce."],
+    ["Cashew chicken","Thai",2,2,"savory,sweet",1,"h","saucy","rice","chicken","g",0,1,"Crunchy nuts, peppers and a sweet-savory glaze."],
+    ["Boat noodles","Thai",2,2,"savory,spicy",1,"h","soupy,chewy","noodles","red,pork","g",2,3,"Small bowls, dark broth, big flavor."],
+    ["Glass noodle salad","Thai",1,1,"tangy,spicy,fresh",2,"c","chewy","noodles","seafood,pork","",2,1,"Slippery noodles, shrimp and lime."],
+    ["Bún chả","Vietnamese",2,2,"smoky,fresh,sweet",0,"h","chewy","noodles","pork","",1,2,"Grilled pork patties, cool noodles and herbs."],
+    ["Bún bò Huế","Vietnamese",3,3,"spicy,savory",2,"h","soupy,chewy","noodles","red,pork","",2,3,"The spicy, lemongrassy cousin of pho."],
+    ["Vietnamese spring rolls","Vietnamese",2,1,"savory,fresh",0,"h","crispy","none","pork,seafood,veggie","",0,3,"Fried crisp, wrapped in lettuce, dipped in fish sauce."],
+    ["Shaking beef","Vietnamese",2,2,"savory,garlicky,fresh",0,"h","saucy","rice","red","g",2,1,"Seared cubes of steak over watercress."],
+    ["Caramelized pork & eggs","Vietnamese",3,3,"savory,sweet",0,"h","saucy","rice","pork","",2,2,"Slow-braised in coconut water. Home cooking at its best."],
+    ["Vietnamese chicken salad","Vietnamese",1,1,"fresh,tangy",1,"c","crispy","greens","chicken","",1,1,"Shredded cabbage, mint, lime and peanuts."],
+    ["Canh chua","Vietnamese",1,2,"tangy,sweet,fresh",0,"h","soupy","rice","seafood","",2,2,"Sweet-and-sour fish soup with pineapple."],
+    ["Lemongrass tofu bowl","Vietnamese",2,2,"savory,fresh",1,"h","crispy","rice","veggie","g",1,1,"Crisp tofu with chili, lemongrass and rice."],
+    ["Bánh cuốn","Vietnamese",1,1,"savory,fresh",0,"h","chewy","none","pork","",2,3,"Delicate steamed rice rolls with pork and mushroom."],
+    ["Garlic butter noodles","Vietnamese",3,2,"garlicky,savory",0,"h","chewy","noodles","veggie,seafood","dg",0,1,"San Francisco-style: buttery, garlicky, addictive."],
+    ["Sinigang","Filipino",2,2,"tangy,savory",0,"h","soupy","rice","pork,seafood","",2,1,"Sour tamarind soup with tender meat and greens."],
+    ["Sisig","Filipino",3,2,"savory,tangy,spicy",1,"h","crispy","rice","pork","g",2,3,"Chopped, crispy pork on a sizzling plate."],
+    ["Lechon kawali","Filipino",3,3,"savory,garlicky",0,"h","crispy","rice","pork","",2,3,"Deep-fried pork belly with a shattering crust."],
+    ["Lumpia","Filipino",2,1,"savory",0,"h","crispy","none","pork,veggie","g",1,2,"Skinny, crunchy rolls with sweet chili sauce."],
+    ["Kare-kare","Filipino",3,3,"savory",0,"h","saucy","rice","red","",2,3,"Oxtail in thick peanut sauce."],
+    ["Filipino BBQ skewers","Filipino",2,2,"sweet,smoky,savory",0,"h","","rice","pork,chicken","g",1,2,"Sticky-sweet, charred and hard to stop eating."],
+    ["Tapsilog","Filipino",2,3,"savory,garlicky,sweet",0,"h","","rice","red","g",2,1,"Cured beef, garlic rice and a fried egg."],
+    ["Chicken inasal","Filipino",2,2,"smoky,tangy,garlicky",0,"h","","rice","chicken","",2,2,"Grilled chicken with lime, lemongrass and annatto."],
+    ["Arroz caldo","Filipino",1,2,"savory,garlicky",0,"h","soupy","rice","chicken","",1,1,"Gingery rice porridge with crisp garlic."],
+    ["Filipino spaghetti","Filipino",3,3,"sweet,savory,cheesy",0,"h","saucy,chewy","noodles","pork","dg",1,1,"Sweet sauce, hot dog slices, no apologies."],
+    ["Tortang talong","Filipino",1,1,"savory,smoky",0,"h","","rice","veggie","",2,1,"Smoky charred eggplant in a simple omelet."],
+    ["Bicol express","Filipino",3,2,"spicy,savory",2,"h","saucy","rice","pork","",2,2,"Pork and chilies in coconut milk."],
+    ["Pinakbet","Filipino",1,2,"savory,fresh",0,"h","saucy","rice","seafood,pork","",2,1,"Squash, eggplant and okra in shrimp paste."],
+    ["Chicken tinola","Filipino",1,2,"savory,fresh",0,"h","soupy","rice","chicken","",1,1,"Light ginger soup with green papaya."],
+    ["Nasi lemak","Malaysian",3,3,"savory,spicy",1,"h","crispy","rice","seafood","g",2,3,"Coconut rice, sambal, peanuts and fried anchovies."],
+    ["Roti canai with curry","Malaysian",2,2,"savory,spicy",1,"h","crispy,saucy","bread","veggie,chicken","dg",1,3,"Flaky flatbread for dunking in curry."],
+    ["Char kway teow","Malaysian",3,2,"savory,smoky",1,"h","chewy","noodles","seafood,pork","g",2,2,"Wok-charred rice noodles with shrimp and egg."],
+    ["Mee goreng","Malaysian",2,2,"savory,spicy,sweet",1,"h","chewy","noodles","chicken,seafood,veggie","g",1,1,"Spicy-sweet fried noodles with a lime wedge."],
+    ["Chili crab","Singaporean",2,2,"spicy,sweet,savory",1,"h","saucy","bread","seafood","g",2,3,"Messy, saucy crab with buns for mopping."],
+    ["Singapore noodles","Singaporean",2,2,"savory,spicy",1,"h","chewy","noodles","seafood,pork,chicken,veggie","g",0,1,"Thin curry-dusted noodles, takeout-menu famous."],
+    ["Gado-gado","Indonesian",1,2,"savory,sweet,fresh",1,"c","saucy","greens","veggie","g",1,1,"Vegetables, egg and tofu in warm peanut sauce."],
+    ["Soto ayam","Indonesian",1,2,"savory,fresh",0,"h","soupy","noodles","chicken","",2,2,"Turmeric chicken soup with glass noodles."],
+    ["Ayam geprek","Indonesian",3,3,"spicy,savory",2,"h","crispy","rice","chicken","g",2,2,"Fried chicken smashed with raw chili sambal."],
+    ["Khmer amok","Cambodian",2,2,"savory,fresh,sweet",0,"h","saucy","rice","seafood","",2,3,"Fish steamed in a soft coconut curry custard."],
+    ["Tea leaf salad","Burmese",1,1,"tangy,savory,fresh",1,"c","crispy","greens","veggie,seafood","",2,2,"Fermented tea leaves with nuts and crunchy beans."],
+    ["Butter chicken","Indian",3,3,"savory,sweet",1,"h","saucy","rice","chicken","d",0,2,"Silky tomato-butter sauce. The gateway curry."],
+    ["Chicken vindaloo","Indian",2,2,"spicy,tangy",2,"h","saucy","rice","chicken","",1,2,"Vinegar, garlic and serious heat."],
+    ["Chicken korma","Indian",3,2,"savory,sweet",0,"h","saucy","rice","chicken","d",0,2,"Mild, creamy and nutty."],
+    ["Lamb rogan josh","Indian",3,3,"savory,spicy",1,"h","saucy","rice","red","d",1,3,"Slow-cooked lamb in aromatic red gravy."],
+    ["Saag chicken","Indian",2,2,"savory,garlicky",1,"h","saucy","rice","chicken","d",1,2,"Tender chicken in spiced spinach."],
+    ["Tandoori chicken","Indian",1,2,"smoky,savory,spicy",1,"h","","none","chicken","d",0,2,"Yogurt-marinated and charred at the edges."],
+    ["Dal tadka","Indian",1,2,"savory,garlicky",1,"h","saucy","rice","veggie","d",0,1,"Yellow lentils finished with sizzling garlic butter."],
+    ["Dal makhani","Indian",3,2,"savory",0,"h","saucy","rice","veggie","d",1,3,"Black lentils simmered until buttery."],
+    ["Aloo gobi","Indian",1,2,"savory,spicy",1,"h","","rice","veggie","",0,1,"Potato and cauliflower with turmeric and cumin."],
+    ["Paneer tikka","Indian",2,1,"smoky,savory,spicy",1,"h","","none","veggie","d",1,2,"Charred cubes of cheese with peppers and onion."],
+    ["Paneer butter masala","Indian",3,2,"savory,sweet,cheesy",1,"h","saucy","rice","veggie","d",0,2,"Soft paneer in creamy tomato sauce."],
+    ["Vegetable biryani","Indian",2,3,"savory,spicy",1,"h","","rice","veggie","d",1,2,"Layered spiced rice with herbs and fried onion."],
+    ["Chicken biryani","Indian",3,3,"savory,spicy",1,"h","","rice","chicken","d",0,3,"Fragrant rice steamed over marinated chicken."],
+    ["Malai kofta","Indian",3,2,"savory,sweet,cheesy",0,"h","saucy","rice","veggie","dg",2,3,"Potato and paneer dumplings in rich gravy."],
+    ["Baingan bharta","Indian",1,2,"smoky,savory",1,"h","saucy","bread","veggie","g",1,2,"Fire-roasted eggplant mashed with spices."],
+    ["Vada pav","Indian",2,1,"spicy,savory,garlicky",1,"h","crispy","bread","veggie","g",2,2,"Mumbai's spiced potato fritter in a bun."],
+    ["Pav bhaji","Indian",2,2,"savory,spicy,tangy",1,"h","saucy","bread","veggie","dg",1,2,"Buttery mashed vegetables with toasted rolls."],
+    ["Kathi roll","Indian",2,2,"savory,spicy,fresh",1,"h","","bread","chicken,veggie","g",1,2,"Skewered meat and onions rolled in flaky paratha."],
+    ["Chole bhature","Indian",3,3,"spicy,savory,tangy",1,"h","crispy,saucy","bread","veggie","dg",1,3,"Spiced chickpeas with giant puffed bread."],
+    ["Raita & rice bowl","Indian",1,1,"fresh,tangy",0,"c","saucy","rice","veggie","d",1,1,"Cool yogurt, cucumber and rice. Very soothing."],
+    ["Butter naan pizza","Indian",2,2,"savory,cheesy,spicy",1,"h","crispy","bread","chicken,veggie","dg",1,1,"Store-bought naan, tikka sauce and cheese."],
+    ["Egg curry","Indian",2,2,"savory,spicy",1,"h","saucy","rice","veggie","",1,1,"Boiled eggs in a quick onion and tomato gravy."],
+    ["Fish curry with coconut","South Indian",2,2,"tangy,spicy,savory",1,"h","saucy","rice","seafood","",1,1,"Coconut, tamarind and curry leaves."],
+    ["Idli & sambar","South Indian",1,2,"tangy,savory",1,"h","soupy","none","veggie","",2,3,"Steamed rice cakes with lentil and vegetable stew."],
+    ["Curd rice","South Indian",1,1,"tangy,fresh",0,"c","saucy","rice","veggie","d",2,1,"Cool yogurt rice with mustard seeds and chili."],
+    ["Hummus bowl","Middle Eastern",1,2,"fresh,garlicky,tangy",0,"c","saucy","bread","veggie,chicken,red","g",0,1,"Warm hummus with toppings and pita to scoop."],
+    ["Chicken & rice platter","Middle Eastern",2,3,"savory,garlicky,tangy",1,"h","saucy","rice","chicken,red","dg",0,2,"Street-cart style with white sauce and hot sauce."],
+    ["Kofta kebabs","Middle Eastern",2,2,"smoky,savory,garlicky",0,"h","","rice","red","",1,2,"Spiced ground meat off the grill."],
+    ["Fattoush","Lebanese",1,1,"fresh,tangy",0,"c","crispy","greens","veggie","g",1,1,"Crunchy salad with toasted pita and sumac."],
+    ["Tabbouleh","Lebanese",1,1,"fresh,tangy",0,"c","","greens","veggie","g",0,1,"Mostly parsley, a lot of lemon."],
+    ["Shish tawook","Lebanese",1,2,"garlicky,tangy,smoky",0,"h","","none","chicken","d",1,2,"Lemon-garlic chicken skewers with toum."],
+    ["Mujadara","Lebanese",2,2,"savory,sweet",0,"h","","rice","veggie","",1,1,"Lentils and rice under deeply caramelized onions."],
+    ["Man'oushe","Lebanese",2,1,"savory,fresh",0,"h","crispy,chewy","bread","veggie","dg",2,2,"Hot flatbread with za'atar or cheese."],
+    ["Kibbeh","Lebanese",2,1,"savory",0,"h","crispy","none","red","g",2,3,"Crisp bulgur shells stuffed with spiced meat."],
+    ["Sabich","Israeli",2,2,"savory,tangy,fresh",0,"h","crispy","bread","veggie","g",1,2,"Fried eggplant, egg and tahini in a pita."],
+    ["Chicken schnitzel pita","Israeli",2,2,"savory,fresh",0,"h","crispy","bread","chicken","g",1,2,"Crunchy cutlet, hummus and Israeli salad."],
+    ["Roasted cauliflower & tahini","Israeli",1,1,"savory,smoky,tangy",0,"h","crispy","none","veggie","",0,1,"Whole roasted florets with lemony tahini."],
+    ["Lamb couscous","Moroccan",3,3,"savory,sweet",0,"h","","none","red","g",1,3,"Slow-cooked lamb and vegetables over fluffy couscous."],
+    ["Harira","Moroccan",2,2,"savory,tangy,fresh",0,"h","soupy","none","red,veggie","g",2,2,"Tomato, lentil and chickpea soup with lemon."],
+    ["Merguez sandwich","North African",3,2,"spicy,smoky,savory",2,"h","","bread","red","g",2,1,"Spicy lamb sausage, harissa and fries in a baguette."],
+    ["Koshari","Egyptian",3,3,"savory,tangy,garlicky",1,"h","saucy","noodles","veggie","g",2,2,"Rice, lentils and pasta with crispy onions."],
+    ["Maqluba","Middle Eastern",3,3,"savory",0,"h","","rice","chicken,red","",2,3,"Upside-down rice with eggplant and chicken."],
+    ["Döner kebab","Turkish",3,3,"savory,garlicky,fresh",0,"h","","bread","red,chicken","dg",0,3,"Shaved meat, salad and garlic sauce in warm bread."],
+    ["İskender kebab","Turkish",3,3,"savory,tangy",0,"h","saucy","bread","red","dg",1,3,"Sliced meat over bread with tomato butter and yogurt."],
+    ["Adana kebab","Turkish",2,2,"smoky,spicy,savory",1,"h","","rice","red","",1,2,"Hand-minced lamb grilled on wide skewers."],
+    ["Lahmacun","Turkish",2,1,"savory,spicy,fresh",1,"h","crispy","bread","red","g",1,2,"Paper-thin flatbread with spiced meat, rolled with parsley."],
+    ["Pide","Turkish",2,2,"savory,cheesy",0,"h","crispy,chewy","bread","red,veggie","dg",1,3,"Boat-shaped flatbread with cheese and fillings."],
+    ["Manti","Turkish",2,2,"savory,garlicky,tangy",0,"h","chewy,saucy","none","red","dg",2,3,"Tiny dumplings in garlicky yogurt."],
+    ["Turkish red lentil soup","Turkish",1,1,"savory,tangy",0,"h","soupy","none","veggie","",0,1,"Smooth, lemony and cheap to make."],
+    ["Menemen","Turkish",1,1,"savory,tangy,spicy",1,"h","saucy","bread","veggie","g",1,1,"Soft eggs scrambled into tomato and peppers."],
+    ["Çılbır","Turkish",1,1,"tangy,garlicky,savory",1,"h","saucy","bread","veggie","dg",2,1,"Poached eggs on garlic yogurt with chili butter."],
+    ["Chicken shish & bulgur","Turkish",1,2,"smoky,savory,fresh",0,"h","","none","chicken","dg",0,2,"Juicy skewers, grilled peppers and cacık."],
+    ["İmam bayıldı","Turkish",1,2,"savory,sweet,garlicky",0,"h","saucy","none","veggie","",2,2,"Eggplant stuffed with slow-cooked onion and tomato."],
+    ["Börek","Turkish",2,1,"cheesy,savory",0,"h","crispy","none","veggie,red","dg",1,2,"Flaky pastry layered with cheese or spinach."],
+    ["Turkish breakfast spread","Turkish",2,3,"savory,fresh,sweet",0,"c","","bread","veggie","dg",2,1,"Cheese, olives, eggs, jam and bread. Good any time."],
+    ["Shepherd's salad","Turkish",1,1,"fresh,tangy",0,"c","crispy","greens","veggie","d",0,1,"Tomato, cucumber, herbs and white cheese."],
+    ["Koobideh kebab","Persian",2,3,"smoky,savory",0,"h","","rice","red","",1,2,"Juicy ground-meat skewers over saffron rice."],
+    ["Joojeh kebab","Persian",2,3,"tangy,smoky,savory",0,"h","","rice","chicken","d",1,2,"Saffron and lemon chicken off the grill."],
+    ["Ghormeh sabzi","Persian",2,3,"savory,fresh,tangy",0,"h","saucy","rice","red","",2,3,"Herb-packed stew with dried lime and beans."],
+    ["Fesenjan","Persian",3,3,"tangy,sweet,savory",0,"h","saucy","rice","chicken","",2,3,"Chicken in walnut and pomegranate sauce."],
+    ["Tahdig with yogurt","Persian",2,2,"savory,tangy",0,"h","crispy","rice","veggie","d",2,2,"Golden crunchy rice, the best part of the pot."],
+    ["Zereshk polo","Persian",2,3,"savory,tangy,sweet",0,"h","","rice","chicken","d",2,2,"Saffron chicken and rice with tart barberries."],
+    ["Khoresh gheymeh","Persian",3,3,"savory,tangy",0,"h","saucy,crispy","rice","red","",2,2,"Split pea and beef stew topped with crisp potatoes."],
+    ["Kuku sabzi","Persian",1,1,"fresh,savory",0,"h","","none","veggie","",2,1,"A bright green herb frittata."],
+    ["Ash reshteh","Persian",2,2,"savory,fresh,tangy",0,"h","soupy,chewy","noodles","veggie","dg",2,2,"Thick herb, bean and noodle soup."],
+    ["Mirza ghasemi","Persian",1,1,"smoky,garlicky,savory",0,"h","saucy","bread","veggie","g",2,2,"Smoky eggplant with tomato, garlic and egg."],
+    ["Salad shirazi with rice","Persian",1,1,"fresh,tangy",0,"c","crispy","rice","veggie","",1,1,"Finely chopped cucumber, tomato and mint."],
+    ["Persian chicken salad","Persian",2,2,"tangy,savory",0,"c","saucy","greens","chicken","d",1,1,"Olivieh: creamy potato, chicken and pickles."],
+    ["Chicken gyro","Greek",2,2,"savory,garlicky,tangy",0,"h","","bread","chicken","dg",0,2,"Warm pita, tzatziki and a few fries tucked in."],
+    ["Greek lemon chicken & potatoes","Greek",2,3,"tangy,savory,garlicky",0,"h","crispy","none","chicken","",0,2,"One tray, lots of lemon and oregano."],
+    ["Avgolemono","Greek",1,1,"tangy,savory",0,"h","soupy","rice","chicken","",1,2,"Silky lemon and egg soup with rice."],
+    ["Pastitsio","Greek",3,3,"savory,cheesy",0,"h","saucy","noodles","red","dg",1,3,"Greek lasagna with cinnamon-scented meat."],
+    ["Dolmas","Greek",1,1,"tangy,fresh",0,"c","","rice","veggie","",1,3,"Grape leaves stuffed with herby rice."],
+    ["Saganaki","Greek",2,1,"cheesy,savory,tangy",0,"h","crispy","bread","veggie","dg",1,1,"Fried cheese with a squeeze of lemon."],
+    ["Grilled octopus","Greek",1,1,"smoky,savory,tangy",0,"h","","none","seafood","",2,3,"Charred, tender and dressed in olive oil."],
+    ["Shrimp saganaki","Greek",2,2,"savory,tangy,cheesy",0,"h","saucy","bread","seafood","dg",1,1,"Shrimp baked in tomato and feta."],
+    ["Gigantes plaki","Greek",2,2,"savory,tangy",0,"h","saucy","none","veggie","",2,2,"Giant beans baked in tomato and herbs."],
+    ["Orzo with feta & vegetables","Mediterranean",2,2,"fresh,cheesy,tangy",0,"h","","noodles","veggie,chicken","dg",0,1,"One pan of lemony pasta and roasted tomatoes."],
+    ["Chickpea cucumber salad","Mediterranean",1,1,"fresh,tangy",0,"c","crispy","greens","veggie","d",0,1,"A can of chickpeas and ten minutes."],
+    ["Beef bourguignon","French",3,3,"savory",0,"h","saucy","none","red","dg",1,3,"Beef braised in red wine with bacon and mushrooms."],
+    ["Duck confit","French",3,2,"savory",0,"h","crispy","none","chicken","",2,3,"Crisp skin, fall-apart meat, potatoes in duck fat."],
+    ["Moules frites","French",2,2,"savory,garlicky",0,"h","soupy,crispy","none","seafood","d",1,2,"Mussels in white wine with a pile of fries."],
+    ["Bouillabaisse","French",2,3,"savory,garlicky",0,"h","soupy","bread","seafood","g",2,3,"Saffron fish stew with garlicky toast."],
+    ["Quiche Lorraine","French",3,2,"savory,cheesy,smoky",0,"h","crispy","none","pork","dg",0,2,"Bacon, cream and eggs in a buttery crust."],
+    ["French omelet","French",1,1,"savory",0,"h","saucy","none","veggie","d",0,2,"Soft, buttery and deceptively tricky."],
+    ["Cheese soufflé","French",2,1,"cheesy,savory",0,"h","","none","veggie","dg",1,3,"Tall, airy and eaten immediately."],
+    ["Sole meunière","French",1,2,"savory,tangy",0,"h","crispy","none","seafood","dg",1,2,"Delicate fish in browned butter and lemon."],
+    ["Cassoulet","French",3,3,"savory,garlicky",0,"h","saucy,crispy","none","pork","",2,3,"White beans baked with sausage and duck."],
+    ["Jambon-beurre","French",2,1,"savory",0,"c","crispy","bread","pork","dg",0,1,"Baguette, ham and really good butter."],
+    ["Pan bagnat","French",2,2,"fresh,savory,tangy",0,"c","","bread","seafood","g",2,1,"A Niçoise salad pressed into a sandwich."],
+    ["Lentil & goat cheese salad","French",1,1,"tangy,cheesy,savory",0,"c","","greens","veggie","d",0,1,"Earthy lentils, sharp dressing and soft cheese."],
+    ["Chicken cordon bleu","French",3,3,"savory,cheesy",0,"h","crispy","none","chicken","dg",0,2,"Ham and Swiss inside a crunchy cutlet."],
+    ["Gratin dauphinois & salad","French",3,2,"savory,cheesy,garlicky",0,"h","saucy","none","veggie","d",0,2,"Creamy sliced potatoes with something green."],
+    ["Tarte flambée","French",2,2,"savory,smoky",0,"h","crispy","bread","pork","dg",2,2,"Thin crust with crème fraîche, onion and bacon."],
+    ["Croquetas","Spanish",2,1,"savory",0,"h","crispy","none","pork","dg",1,3,"Creamy ham filling in a thin, crisp shell."],
+    ["Patatas bravas","Spanish",2,1,"savory,garlicky,spicy",1,"h","crispy,saucy","none","veggie","",0,1,"Fried potatoes with spicy sauce and aioli."],
+    ["Pan con tomate","Spanish",1,1,"fresh,garlicky",0,"c","crispy","bread","veggie","g",0,1,"Toast rubbed with garlic and ripe tomato."],
+    ["Pulpo a la gallega","Spanish",1,1,"smoky,savory",0,"h","","none","seafood","",2,3,"Tender octopus and potato with smoked paprika."],
+    ["Spanish garlic soup","Spanish",1,1,"garlicky,savory,smoky",0,"h","soupy","bread","veggie,pork","g",2,1,"Bread, paprika, egg and a whole head of garlic."],
+    ["Fideuà","Spanish",2,3,"savory,smoky",0,"h","crispy","noodles","seafood","g",2,2,"Paella made with short, toasted noodles."],
+    ["Chorizo & chickpea stew","Spanish",3,2,"smoky,savory",1,"h","saucy","none","pork","",0,1,"Smoky sausage and a can of chickpeas."],
+    ["Salmorejo","Spanish",2,1,"tangy,garlicky,fresh",0,"c","soupy","bread","veggie,pork","g",2,1,"Gazpacho's thicker, creamier cousin."],
+    ["Arroz negro","Spanish",2,3,"savory,garlicky",0,"h","","rice","seafood","",2,3,"Inky black rice with squid and aioli."],
+    ["Spanish chicken & rice","Spanish",2,3,"savory,smoky",0,"h","","rice","chicken","",0,2,"One pan with paprika, peppers and olives."],
+    ["Manchego & ham board","Spanish",2,1,"savory,cheesy",0,"c","","bread","pork","dg",0,1,"Cured ham, cheese, olives and bread."],
+    ["Sausage rolls","British",3,1,"savory",0,"h","crispy","none","pork","dg",0,2,"Flaky pastry around seasoned sausage."],
+    ["Sunday roast","British",3,3,"savory",0,"h","crispy,saucy","none","red,chicken","dg",1,3,"Roast meat, crisp potatoes, Yorkshire pudding, gravy."],
+    ["Full English breakfast","British",3,3,"savory,smoky",0,"h","crispy","none","pork","g",1,1,"Eggs, bacon, sausage, beans, toast and tomato."],
+    ["Beans on toast","British",1,1,"savory,sweet",0,"h","saucy","bread","veggie","g",1,1,"Five minutes, almost free, oddly perfect."],
+    ["Cottage pie","British",3,3,"savory",0,"h","saucy","none","red","d",0,2,"Beef and gravy under browned mash."],
+    ["Toad in the hole","British",3,2,"savory",0,"h","crispy","none","pork","dg",2,2,"Sausages baked in puffy batter."],
+    ["Ploughman's lunch","British",2,1,"savory,tangy,cheesy",0,"c","","bread","veggie,pork","dg",1,1,"Cheese, pickles, apple and crusty bread."],
+    ["Jacket potato with beans","British",2,2,"savory,cheesy",0,"h","crispy","none","veggie","d",0,1,"Crisp-skinned potato, beans and cheddar."],
+    ["Welsh rarebit","British",3,1,"cheesy,savory,tangy",0,"h","crispy","bread","veggie","dg",1,1,"Grilled cheese's sharper, saucier ancestor."],
+    ["Irish stew","Irish",3,3,"savory",0,"h","soupy","none","red","",1,2,"Lamb, potato and onion, cooked slow."],
+    ["Beef & Guinness pie","Irish",3,3,"savory",0,"h","saucy,crispy","none","red","dg",1,3,"Dark, rich beef under golden pastry."],
+    ["Colcannon & bacon","Irish",2,2,"savory,smoky",0,"h","","none","pork","d",1,1,"Buttery mash with cabbage and salty bacon."],
+    ["Bratwurst & sauerkraut","German",3,2,"savory,tangy,smoky",0,"h","","bread","pork","g",0,1,"Seared sausage, sharp mustard and kraut."],
+    ["Käsespätzle","German",3,2,"cheesy,savory",0,"h","chewy,saucy","noodles","veggie","dg",1,2,"Little dumplings, melted cheese, crispy onions."],
+    ["Sauerbraten","German",3,3,"tangy,savory,sweet",0,"h","saucy","none","red","g",2,3,"Marinated pot roast in sweet-sour gravy."],
+    ["Soft pretzel & beer cheese","German",3,1,"cheesy,savory",0,"h","chewy,saucy","bread","veggie","dg",0,2,"Warm, salty and made for dipping."],
+    ["Potato pancakes & applesauce","German",2,1,"savory,sweet",0,"h","crispy","none","veggie","g",0,2,"Lacy, crisp and good with sour cream."],
+    ["Cucumber & dill salad with salmon","Scandinavian",1,2,"fresh,tangy",0,"c","crispy","greens","seafood","d",1,1,"Cool, crisp and lightly creamy."],
+    ["Swedish meatballs","Scandinavian",3,2,"savory,sweet",0,"h","saucy","none","red,pork","dg",0,2,"Cream gravy, mash and lingonberry jam."],
+    ["Smørrebrød","Scandinavian",1,1,"savory,fresh,tangy",0,"c","","bread","seafood,pork","dg",2,1,"Open-faced rye with fish, egg or meat on top."],
+    ["Fondue","Swiss",3,2,"cheesy",0,"h","saucy","bread","veggie","dg",1,1,"A pot of melted cheese and things to dunk."],
+    ["Borscht","Ukrainian",1,2,"tangy,sweet,savory",0,"h","soupy","none","red,veggie","d",1,2,"Ruby beet soup with a spoon of sour cream."],
+    ["Chicken Kyiv","Ukrainian",3,3,"savory,garlicky",0,"h","crispy","none","chicken","dg",1,3,"A crisp cutlet that spills garlic butter."],
+    ["Varenyky","Ukrainian",2,2,"savory,cheesy",0,"h","chewy","none","veggie","dg",1,3,"Soft potato dumplings with fried onions."],
+    ["Beef stroganoff","Russian",3,3,"savory,tangy",0,"h","saucy,chewy","noodles","red","dg",0,1,"Beef and mushrooms in sour cream sauce."],
+    ["Pelmeni","Russian",2,2,"savory",0,"h","chewy","none","red,pork","dg",1,3,"Little meat dumplings with butter and dill."],
+    ["Blini with smoked salmon","Russian",2,1,"savory,fresh,tangy",0,"h","","none","seafood","dg",1,2,"Thin pancakes, crème fraîche and dill."],
+    ["Solyanka","Russian",2,2,"tangy,savory,smoky",1,"h","soupy","none","pork,red","",2,2,"Sour, salty soup with olives and pickles."],
+    ["Hungarian goulash","Hungarian",3,3,"savory,smoky",1,"h","soupy,saucy","none","red","",0,3,"Beef and paprika, simmered for hours."],
+    ["Chicken paprikash","Hungarian",3,3,"savory,smoky",0,"h","saucy","noodles","chicken","dg",1,2,"Paprika cream sauce over egg noodles."],
+    ["Lángos","Hungarian",3,1,"cheesy,garlicky",0,"h","crispy,chewy","bread","veggie","dg",2,2,"Fried dough with garlic, sour cream and cheese."],
+    ["Bigos","Polish",3,3,"tangy,savory,smoky",0,"h","saucy","none","pork","",2,3,"Hunter's stew of cabbage, sausage and mushrooms."],
+    ["Gołąbki","Polish",2,2,"savory,tangy",0,"h","saucy","rice","pork,red","",1,3,"Cabbage rolls stuffed with meat and rice."],
+    ["Kielbasa & cabbage","Polish",2,2,"smoky,savory",0,"h","crispy","none","pork","",0,1,"One pan, ten minutes, big flavor."],
+    ["Żurek","Polish",2,2,"tangy,savory,smoky",0,"h","soupy","none","pork","dg",2,2,"Sour rye soup with sausage and egg."],
+    ["Khachapuri","Georgian",3,2,"cheesy",0,"h","chewy,crispy","bread","veggie","dg",1,3,"A bread boat of molten cheese and egg."],
+    ["Khinkali","Georgian",2,2,"savory,spicy",1,"h","soupy,chewy","none","red,pork","g",2,3,"Big, juicy soup dumplings you eat by hand."],
+    ["Cucumber & beet salad","Ukrainian",1,1,"fresh,tangy,sweet",0,"c","","greens","veggie","",0,1,"Cold, crisp and dressed with dill."],
+    ["Tuna causa","Peruvian",1,1,"tangy,fresh,spicy",1,"c","","none","seafood","",2,2,"Layers of chilled, limey potato and tuna."],
+    ["Peruvian roast chicken","Peruvian",2,3,"savory,smoky,garlicky",1,"h","crispy","none","chicken","g",0,2,"Pollo a la brasa with fiery green sauce."],
+    ["Ají de gallina","Peruvian",3,2,"savory,spicy",1,"h","saucy","rice","chicken","dg",2,2,"Shredded chicken in creamy yellow pepper sauce."],
+    ["Anticuchos","Peruvian",2,1,"smoky,savory,spicy",1,"h","","none","red","",2,2,"Marinated beef skewers off the grill."],
+    ["Feijoada","Brazilian",3,3,"savory,smoky",0,"h","saucy","rice","pork","",2,3,"Black beans and pork with rice and greens."],
+    ["Pão de queijo","Brazilian",2,1,"cheesy",0,"h","chewy","bread","veggie","d",1,2,"Warm, stretchy little cheese breads."],
+    ["Moqueca","Brazilian",2,2,"savory,fresh,tangy",0,"h","saucy","rice","seafood","",2,2,"Fish stew with coconut milk and lime."],
+    ["Picanha steak plate","Brazilian",3,3,"smoky,savory",0,"h","","rice","red","",1,2,"Grilled steak, rice, beans and farofa."],
+    ["Steak with chimichurri","Argentinian",2,3,"savory,garlicky,fresh",0,"h","","none","red","",0,1,"Hot steak, cold herby sauce."],
+    ["Choripán","Argentinian",3,2,"smoky,savory,tangy",0,"h","crispy","bread","pork","g",1,1,"Grilled chorizo and chimichurri on a roll."],
+    ["Milanesa napolitana","Argentinian",3,3,"savory,cheesy",0,"h","crispy","none","red,chicken","dg",1,2,"Breaded cutlet with ham, sauce and cheese."],
+    ["Bandeja paisa","Colombian",3,3,"savory,smoky",0,"h","crispy","rice","red,pork","",2,3,"Beans, rice, steak, egg, plantain and avocado."],
+    ["Ajiaco","Colombian",2,2,"savory,fresh",0,"h","soupy","none","chicken","d",2,2,"Chicken and three-potato soup with corn."],
+    ["Beans, rice & plantains","Latin",2,2,"savory,sweet",0,"h","","rice","veggie","",0,1,"Cheap, filling and quietly great."],
+    ["Hearts of palm salad","Latin",1,1,"fresh,tangy",0,"c","crispy","greens","veggie","",1,1,"Avocado, tomato, lime and tender palm hearts."],
+    ["Curry goat","Jamaican",3,3,"savory,spicy",2,"h","saucy","rice","red","",2,3,"Tender goat in deep, peppery curry."],
+    ["Oxtail stew","Jamaican",3,3,"savory,sweet",1,"h","saucy","rice","red","g",1,3,"Sticky, rich and slow-cooked with butter beans."],
+    ["Ackee & saltfish","Jamaican",2,2,"savory",1,"h","","none","seafood","",2,2,"Jamaica's national dish, soft and salty."],
+    ["Jamaican beef patty","Jamaican",2,1,"savory,spicy",1,"h","crispy","none","red","dg",0,3,"Golden, flaky pastry with peppery filling."],
+    ["Escovitch fish","Jamaican",2,2,"tangy,spicy,savory",2,"h","crispy","none","seafood","",2,2,"Fried fish under pickled peppers and onion."],
+    ["Trini curry chicken roti","Trinidadian",3,3,"savory,spicy",1,"h","saucy","bread","chicken,veggie","g",1,3,"Curry wrapped in soft, flaky roti."],
+    ["Doubles","Trinidadian",2,1,"spicy,savory,tangy",1,"h","chewy,saucy","bread","veggie","g",2,3,"Curried chickpeas between two soft fried breads."],
+    ["Pelau","Trinidadian",3,3,"savory,sweet",0,"h","","rice","chicken","",2,2,"Caramelized chicken cooked with rice and peas."],
+    ["Mofongo","Puerto Rican",3,2,"garlicky,savory",0,"h","crispy","none","pork,seafood,chicken","",1,2,"Garlicky mashed plantain with meat and broth."],
+    ["Pernil","Puerto Rican",3,3,"garlicky,savory",0,"h","crispy","rice","pork","",1,3,"Slow-roasted pork shoulder with crackling."],
+    ["Arroz con gandules","Puerto Rican",2,2,"savory",0,"h","","rice","pork","",1,2,"Seasoned rice with pigeon peas."],
+    ["Arroz con pollo","Cuban",2,3,"savory",0,"h","","rice","chicken","",0,2,"One pot of yellow rice and tender chicken."],
+    ["Cuban black bean soup","Cuban",1,2,"savory,smoky",0,"h","soupy","none","veggie","",0,1,"Cumin, peppers and a splash of vinegar."],
+    ["Cuban picadillo","Cuban",2,2,"savory,sweet,tangy",0,"h","saucy","rice","red","",0,1,"Ground beef with olives and raisins over rice."],
+    ["Griot & pikliz","Haitian",3,3,"savory,tangy,spicy",2,"h","crispy","none","pork","",2,3,"Fried citrus pork with fiery slaw."],
+    ["Mango & avocado salad","Caribbean",1,1,"sweet,fresh,tangy",0,"c","","greens","veggie,seafood","",0,1,"Juicy, limey and great with shrimp."],
+    ["Egusi soup","West African",3,3,"savory,spicy",1,"h","soupy,saucy","none","red,seafood","",2,3,"Melon seed and spinach stew with fufu."],
+    ["Waakye","West African",3,3,"savory,spicy",1,"h","","rice","red,seafood","g",2,2,"Ghanaian rice and beans with all the toppings."],
+    ["Red red","West African",2,2,"savory,sweet,spicy",1,"h","saucy","none","veggie","",2,1,"Black-eyed peas in spiced tomato with plantain."],
+    ["Chicken yassa","West African",2,2,"tangy,savory",0,"h","saucy","rice","chicken","",2,2,"Senegalese chicken with lemon and onions."],
+    ["Pepper soup","West African",1,1,"spicy,savory",2,"h","soupy","none","red,chicken,seafood","",2,2,"Thin, fragrant and very hot."],
+    ["Peri-peri chicken","South African",2,3,"spicy,smoky,tangy",2,"h","","none","chicken","",0,2,"Flame-grilled with bird's eye chili and lemon."],
+    ["Bunny chow","South African",3,3,"spicy,savory",2,"h","saucy","bread","red,chicken,veggie","g",2,2,"Curry served in a hollowed-out loaf."],
+    ["Tibs","Ethiopian",2,2,"savory,spicy,garlicky",1,"h","","bread","red","dg",2,1,"Sizzling beef with onion, peppers and injera."],
+    ["Shiro wat","Ethiopian",2,2,"savory,garlicky,spicy",1,"h","saucy","bread","veggie","g",2,1,"Silky spiced chickpea stew."],
+    ["Nyama choma & kachumbari","Kenyan",2,3,"smoky,savory,fresh",0,"h","","none","red","",2,2,"Grilled meat with fresh tomato salad."],
+    ["Coconut bean stew","Kenyan",2,2,"savory,sweet",0,"h","saucy","rice","veggie","",1,1,"Red beans simmered in coconut milk."],
+    ["Ahi tuna plate","Hawaiian",1,2,"savory,fresh",0,"h","crispy","rice","seafood","g",0,1,"Quick-seared tuna, rice and greens."],
+    ["Chicken katsu plate lunch","Hawaiian",3,3,"savory,sweet",0,"h","crispy","rice","chicken","g",0,2,"Crunchy cutlet, two scoops of rice, mac salad."],
+    ["Saimin","Hawaiian",2,2,"savory",0,"h","soupy,chewy","noodles","pork","g",1,2,"Island noodle soup with ham and scallions."],
+    ["Lomi salmon","Hawaiian",1,1,"fresh,tangy",0,"c","","none","seafood","",2,1,"Cured salmon, tomato and onion, served cold."],
+    ["Hawaiian fried rice","Hawaiian",2,2,"savory,sweet",0,"h","chewy","rice","pork","g",0,1,"Spam, pineapple, egg and leftover rice."],
+    ["Furikake salmon","Hawaiian",2,2,"savory,sweet",0,"h","crispy","rice","seafood","g",1,1,"Baked salmon with mayo and crunchy seaweed."],
   ];
   const split = s => s ? s.split(",") : [];
   const toDish = r => ({
@@ -565,9 +1022,9 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
   const DISHES = RAW.map(toDish);
 
   // ---------- Saved on this device ----------
-  // dishes: your own dishes. vetoes: how often each dish was 86'd. off: dishes taken off the menu.
+  // dishes: your own dishes. off: dishes taken off the menu. Dishes you 86 are never saved.
   const KEY = "what-should-i-eat";
-  const store = { dishes: [], vetoes: {}, off: [], names: ["", ""] };
+  const store = { dishes: [], off: [], names: ["", ""] };
   let saving = true;
 
   // Anything read from storage or a pasted code goes through here, so a bad record can't break the quiz.
@@ -595,26 +1052,27 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
     if (Array.isArray(raw.dishes)) store.dishes = raw.dishes.map(cleanDish).filter(Boolean);
     if (Array.isArray(raw.off)) store.off = raw.off.filter(x => typeof x === "string");
     if (Array.isArray(raw.names)) store.names = [0, 1].map(i => typeof raw.names[i] === "string" ? raw.names[i].slice(0, 20) : "");
-    for (const [k, v] of Object.entries(raw.vetoes || {})) if (Number.isInteger(v) && v > 0) store.vetoes[k] = v;
+    // Earlier versions counted 86s forever. Saving again clears them.
+    if (raw.vetoes) save();
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(store)); saving = true; } catch { saving = false; }
   }
 
-  const allDishes = () => [...store.dishes, ...DISHES];
+  // Your own version of a dish replaces the built-in one with the same name.
+  function allDishes() {
+    const mine = new Set(store.dishes.map(d => d.n.toLowerCase()));
+    return [...store.dishes, ...DISHES.filter(d => !mine.has(d.n.toLowerCase()))];
+  }
   const isOff = d => store.off.includes(d.id);
-  const vetoes = d => store.vetoes[d.id] || 0;
-  // One 86 is just a mood. From the second on, a dish slides down the list a bit more each time.
-  const penalty = d => Math.min(24, 8 * Math.max(0, vetoes(d) - 1));
-  const OFTEN = 3;
 
   // ---------- State ----------
   const blank = qs => Object.fromEntries(qs.map(q => [q.id, []]));
   const fresh = () => ({ stage: "mood", step: 0, who: 0, answers: [blank(MOOD), blank(MOOD)], shared: blank(NARROW), cuisines: [], chosen: [], allCuisines: false });
   const state = {
     screen: "intro", pair: false, random: false, narrow: [], ...fresh(),
-    vetoed: [], promoted: null, picked: null, notice: null, all: [], ranked: [], luck: new Map(), ticketNo: 0, stamp: "",
-    back: "intro", editing: null, search: "",
+    vetoed: [], vetoedAt: 0, promoted: null, picked: null, notice: null, all: [], ranked: [], luck: new Map(), ticketNo: 0, stamp: "",
+    back: "intro", editing: null, search: "", open: new Set(),
   };
   const app = document.getElementById("app");
   const count = document.getElementById("count");
@@ -622,7 +1080,7 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
   const nameOf = i => store.names[i].trim() || `Person ${i + 1}`;
   const listOf = (items, word) => items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} ${word} ${items.at(-1)}`;
   // Two people answer the mood questions separately, then narrow down the dish together.
-  const questions = () => state.stage === "mood" ? MOOD : state.narrow;
+  const questions = () => state.stage === "mood" ? MOOD : state.narrow.filter(q => !q.when || q.when(state.shared));
   const answers = () => state.stage === "mood" ? state.answers[state.who] : state.shared;
 
   // ---------- Scoring ----------
@@ -649,7 +1107,7 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
     const why = [];
     const weight = picks(A, "weight"), hunger = picks(A, "hunger"), flavors = picks(A, "flavors"), spice = picks(A, "spice");
     const temp = picks(A, "temp"), texture = picks(A, "texture"), base = picks(A, "base"), protein = wantedProteins(A);
-    const adventure = picks(A, "adventure"), method = picks(A, "method");
+    const adventure = picks(A, "adventure"), method = picks(A, "method"), effort = picks(A, "effort");
     if (weight.length) {
       const diff = Math.min(...weight.map(v => Math.abs(d.w - v)));
       s += 16 - 9 * diff;
@@ -688,15 +1146,18 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
     if (protein.length) {
       const hit = protein.filter(p => d.p.includes(p));
       s += hit.length ? 11 : -8;
-      hit.forEach(p => why.push(p === "veggie" ? "veggie" : PROTEIN[p]));
+      hit.forEach(p => why.push(p === "veggie" ? "veggie" : p === "chicken" && /duck|turkey/i.test(d.n) ? "poultry" : PROTEIN[p]));
     }
     if (adventure.length) {
       if (adventure[0] === 0) { s += 6 - 5 * d.a; if (d.a === 0) why.push("a classic"); }
       else { s += 5 * d.a - 3; if (d.a === 2) why.push("something new"); }
     }
     if (method.length) {
-      s += Math.max(...method.map(m => m === "home" ? 6 - 4 * d.e : m === "order" ? (d.e >= 2 ? 2 : 0) : (d.e >= 2 ? 3 : 0) + d.a));
-      if (method.includes("home") && d.e === 1) why.push("easy to make");
+      // Home cooking is food like buttered noodles, which you'd rarely order or go out for.
+      const outside = d.c === HOMEY ? -12 : d.e >= 2 ? 2 : 0;
+      const home = effort.length ? 14 - 12 * Math.min(...effort.map(v => Math.abs(d.e - v))) : 6 - 4 * d.e;
+      s += Math.max(...method.map(m => m === "home" ? home : m === "order" ? outside : outside + d.a));
+      if (method.includes("home") && (effort.length ? effort.includes(d.e) : d.e === 1)) why.push(["easy to make", "some cooking", "a cooking project"][d.e - 1]);
     }
     return { s, why };
   }
@@ -711,25 +1172,30 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
       const lo = Math.min(...r.map(x => x.s)), hi = Math.max(...r.map(x => x.s));
       return r.map(x => ({ ...x, fit: hi > lo ? (x.s - lo) / (hi - lo) : 1 }));
     });
-    const luck = opts.luck || (() => 0), bad = opts.penalty || (() => 0);
+    const luck = opts.luck || (() => 0);
     return pool.map((d, i) => {
       const each = per.map(r => r[i]);
       const fits = each.map(x => x.fit);
       let s;
       if (opts.random) s = luck(d);
-      else if (people.length > 1) s = 70 * Math.min(...fits) + 30 * Math.max(...fits) - bad(d) + 4 * luck(d);
-      else s = each[0].s - bad(d) + 4 * luck(d);
+      else if (people.length > 1) s = 70 * Math.min(...fits) + 30 * Math.max(...fits) + 4 * luck(d);
+      else s = each[0].s + 4 * luck(d);
       // Anything hotter than someone can handle goes to the very bottom, however well it fits otherwise.
       if (people.some(A => tooHot(d, A))) s -= 1000;
       return { d, each, s };
     }).sort((x, y) => y.s - x.s);
   }
 
-  // A cuisine is as good as its three best dishes for tonight, so a long menu doesn't win by default.
+  // A cuisine is as good as its three best dishes for tonight. A long list is likelier to hold three great
+  // matches by chance, so cuisines with more than ten dishes lose a little for their length.
+  const LENGTH_COST = 0.35;
   function rankCuisines(rows) {
     const mild = rows.filter(r => r.s > -500);
+    const pool = mild.length ? mild : rows;
+    const avg = pool.reduce((sum, r) => sum + r.s, 0) / pool.length;
+    const spread = Math.sqrt(pool.reduce((sum, r) => sum + (r.s - avg) ** 2, 0) / pool.length);
     const groups = new Map();
-    for (const r of mild.length ? mild : rows) groups.set(r.d.k, [...(groups.get(r.d.k) || []), r]);
+    for (const r of pool) groups.set(r.d.k, [...(groups.get(r.d.k) || []), r]);
     return [...groups].map(([k, list]) => {
       const best = list.slice(0, 3);
       const mean = f => best.reduce((sum, r) => sum + f(r), 0) / best.length;
@@ -737,7 +1203,7 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
       // For two people, only count what they both asked for.
       best.forEach(r => r.each[0].why.filter(w => r.each.every(x => x.why.includes(w))).forEach(w => { tally[w] = (tally[w] || 0) + 1; }));
       return {
-        k, dishes: best.map(r => r.d.n), s: mean(r => r.s) - 4 * (3 - best.length),
+        k, s: mean(r => r.s) - 4 * (3 - best.length) - LENGTH_COST * spread * Math.log(Math.max(1, list.length / 10)),
         fits: best[0].each.map((_, i) => mean(r => r.each[i].fit)),
         why: Object.keys(tally).filter(w => tally[w] >= Math.min(2, best.length)).slice(0, 5),
       };
@@ -747,7 +1213,7 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
   const people = () => state.answers.slice(0, state.pair ? 2 : 1).map(A => ({ ...A, ...state.shared }));
   function rank() {
     state.all = rankDishes(allDishes().filter(d => !isOff(d)), people(), {
-      random: state.random, penalty,
+      random: state.random,
       luck: d => { if (!state.luck.has(d.id)) state.luck.set(d.id, Math.random()); return state.luck.get(d.id); },
     });
     state.ranked = state.chosen.length ? state.all.filter(r => state.chosen.includes(r.d.k)) : state.all;
@@ -762,7 +1228,6 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const dots = n => `<span class="dots" aria-hidden="true">${[0, 1, 2].map(i => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</span>`;
   const chipRow = list => `<div class="why">${list.map(w => `<span>${esc(w)}</span>`).join("")}</div>`;
-  const times = n => n === 1 ? "once" : n === 2 ? "twice" : `${n} times`;
 
   function proteinNote(d) {
     if (d.p.length < 2) return "";
@@ -797,7 +1262,7 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
     const d = r.d;
     const heat = ["Mild", "Medium", "Hot"][d.s];
     const heft = ["Light", "Medium", "Heavy"][d.w - 1];
-    const effort = ["Easy", "Some effort", "A project"][d.e - 1];
+    const effort = EFFORT[d.e - 1];
     const vetoed = opts.vetoed || [];
     const two = r.each.length > 1;
     return `
@@ -826,7 +1291,7 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
   // ---------- Screens ----------
   function renderIntro() {
     count.textContent = "";
-    const sample = { d: DISHES.find(d => d.n === "Pad thai"), each: [{ why: ["tangy", "sweet", "noodly"] }] };
+    const sample = { d: DISHES.find(d => d.n === "Pad thai"), each: [{ why: ["tangy", "sweet", "chewy"] }] };
     app.innerHTML = `
       <section class="intro">
         <div>
@@ -918,8 +1383,7 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
       return `<button class="opt cuisine${best ? " best" : ""}" type="button" data-cuisine="${c.k}" aria-pressed="${state.chosen.includes(c.k)}">
         ${best ? `<span class="tag">Best match</span>` : ""}
         <b>${esc(CUISINES[c.k].l)}</b>
-        <small>${esc(listOf(c.dishes, "or"))}</small>${fits(c)}
-        ${best && c.why.length ? `<small class="because">${state.pair ? "You both wanted" : "Because you wanted"} ${esc(listOf(c.why, "and"))}</small>` : ""}
+        ${best && c.why.length ? `<small>${state.pair ? "You both wanted" : "Because you wanted"} ${esc(listOf(c.why, "and"))}</small>` : ""}${fits(c)}
       </button>`;
     };
     app.innerHTML = `
@@ -942,11 +1406,7 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
   function noticeHTML() {
     const d = allDishes().find(x => x.id === state.notice);
     if (!d) return "";
-    const n = vetoes(d);
-    if (isOff(d)) return `<div class="notice" role="status"><span>${esc(d.n)} is off the menu for good.</span><button class="mini-btn" type="button" data-act="unoff">Put it back</button></div>`;
-    return `<div class="notice" role="status">
-      <span>${n >= OFTEN ? `You've 86'd ${esc(d.n)} ${times(n)} now.` : `${esc(d.n)} is crossed off for tonight.`}</span>
-      ${n >= OFTEN ? `<button class="mini-btn" type="button" data-act="off">Take it off the menu</button>` : ""}
+    return `<div class="notice" role="status"><span>${esc(d.n)} is crossed off for this visit.</span>
       <button class="mini-btn" type="button" data-act="undo">Undo</button></div>`;
   }
 
@@ -956,7 +1416,7 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
     if (!list.length) {
       const [title, text] = state.ranked.length && state.chosen.length
         ? ["You 86'd every one.", `That's the whole ${listOf(state.chosen.map(k => CUISINES[k].l), "and")} list. Try another cuisine.`]
-        : state.all.length ? ["You 86'd everything.", "Nothing is left on the menu. Start over, or just get pizza."]
+        : state.all.length ? ["You 86'd everything.", "Nothing is left on the menu. Put it all back, or just get pizza."]
         : ["Nothing fits.", "Every dish on the menu hits one of your hard no's. Change them, or add a dish of your own that works."];
       app.innerHTML = `
         <section class="empty">
@@ -965,6 +1425,7 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
           ${noticeHTML()}
           <div class="row">
             ${state.ranked.length && state.chosen.length ? `<button class="btn primary" type="button" data-act="cuisines">Pick another cuisine</button>` : ""}
+            ${state.vetoed.length ? `<button class="btn quiet" type="button" data-act="unveto">Put everything back</button>` : ""}
             <button class="btn quiet" type="button" data-act="edit">Change answers</button>
             <button class="btn link" type="button" data-act="home">Start over</button>
           </div>
@@ -978,16 +1439,16 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
     const home = state.shared.method.length === 1 && state.shared.method[0] === "home";
     const nearby = `<a class="btn quiet grow" href="https://www.google.com/maps/search/${q(top.d.n + " near me")}" target="_blank" rel="noopener">Find it nearby ↗</a>`;
     const recipe = `<a class="btn quiet grow" href="https://www.google.com/search?q=${q(top.d.n + " recipe")}" target="_blank" rel="noopener">Find a recipe ↗</a>`;
-    const gone = state.vetoed.map(id => allDishes().find(d => d.id === id)).filter(Boolean).map(d => d.n);
+    const crossed = state.vetoed.map(id => state.ranked.find(r => r.d.id === id)?.d.n).filter(Boolean).slice(-5);
     app.innerHTML = `
       <section class="result">
         ${noticeHTML()}
-        ${ticketHTML(top, { no: state.ticketNo, stamp: state.stamp, vetoed: gone, picked })}
+        ${ticketHTML(top, { no: state.ticketNo, stamp: state.stamp, vetoed: crossed, picked })}
         ${picked ? "" : `<div class="result-actions">
           <button class="btn primary grow" type="button" data-act="pick">That's the one</button>
           <button class="btn grow" type="button" data-act="veto">Not feeling it, 86 it</button>
         </div>`}
-        <div class="result-actions">${home ? recipe + nearby : nearby + recipe}</div>
+        <div class="result-actions">${home || top.d.c === HOMEY ? recipe + nearby : nearby + recipe}</div>
         <div class="row">
           ${!picked && state.chosen.length ? `<button class="btn link" type="button" data-act="cuisines">Back to cuisines</button>` : ""}
           ${picked ? `<button class="btn link" type="button" data-act="unpick">Changed my mind</button>` : `<button class="btn link" type="button" data-act="edit">${state.random ? "Answer questions instead" : "Change answers"}</button>`}
@@ -1003,27 +1464,31 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
       </section>`;
   }
 
+  const gone = d => isOff(d) || state.vetoed.includes(d.id);
   function dishRow(d) {
-    const n = vetoes(d);
-    const notes = [d.c, n ? `86'd ${times(n)}` : ""].filter(Boolean).join(" · ");
-    return `<li class="${isOff(d) ? "is-off" : ""}"><span class="what"><b>${esc(d.n)}</b><small>${esc(notes)}</small></span>
+    return `<li class="${gone(d) ? "is-off" : ""}"><span class="what"><b>${esc(d.n)}</b><small>${esc(d.c)}</small></span>
       <span class="tools">
         ${d.mine ? `<button class="mini-btn" type="button" data-act="edit-dish" data-id="${esc(d.id)}" aria-label="Edit ${esc(d.n)}">Edit</button>
           <button class="mini-btn" type="button" data-act="delete-dish" data-sure="Really delete?" data-id="${esc(d.id)}" aria-label="Delete ${esc(d.n)}">Delete</button>` : ""}
-        ${isOff(d) ? `<button class="mini-btn" type="button" data-act="put-back" data-id="${esc(d.id)}" aria-label="Put ${esc(d.n)} back">Put back</button>`
+        ${gone(d) ? `<button class="mini-btn" type="button" data-act="put-back" data-id="${esc(d.id)}" aria-label="Put ${esc(d.n)} back">Put back</button>`
           : d.mine ? "" : `<button class="mini-btn" type="button" data-act="take-off" data-id="${esc(d.id)}" aria-label="Take ${esc(d.n)} off the menu">Take off</button>`}
       </span></li>`;
   }
   function menuLists() {
     const find = state.search.trim().toLowerCase();
-    const hit = d => !find || (d.n + " " + d.c + " " + CUISINES[d.k].l).toLowerCase().includes(find);
-    const by = (a, b) => a.n.localeCompare(b.n);
-    const mine = store.dishes.filter(hit).sort(by);
-    const off = DISHES.filter(d => isOff(d) && hit(d)).sort(by);
-    const often = DISHES.filter(d => !isOff(d) && vetoes(d) > 1 && hit(d)).sort((a, b) => vetoes(b) - vetoes(a) || by(a, b));
-    const rest = DISHES.filter(d => !isOff(d) && vetoes(d) < 2 && hit(d)).sort(by);
-    const group = (title, list) => list.length ? `<h3>${title}</h3><ul class="dishes">${list.map(dishRow).join("")}</ul>` : "";
-    return group("Your dishes", mine) + group("86'd a lot, so they come up less", often) + group("Off the menu", off) + group("On the menu", rest)
+    const hits = allDishes().filter(d => !find || (d.n + " " + d.c + " " + CUISINES[d.k].l).toLowerCase().includes(find))
+      .sort((a, b) => a.n.localeCompare(b.n));
+    const rows = list => `<ul class="dishes">${list.map(dishRow).join("")}</ul>`;
+    const group = (title, list) => list.length ? `<h3>${title}</h3>${rows(list)}` : "";
+    const rest = hits.filter(d => !d.mine && !gone(d));
+    const sections = Object.entries(CUISINES).map(([k, c]) => [k, c.l, rest.filter(d => d.k === k)]).filter(s => s[2].length)
+      .sort((a, b) => a[1].localeCompare(b[1]));
+    // Searching opens every section that has a match.
+    return group("Your dishes", hits.filter(d => d.mine))
+      + group("86'd this visit", hits.filter(d => !d.mine && !isOff(d) && gone(d)))
+      + group("Off the menu", hits.filter(d => !d.mine && isOff(d)))
+      + (sections.length ? `<h3>On the menu</h3>` + sections.map(([k, l, list]) => `
+        <details class="section" data-section="${k}" ${find || state.open.has(k) ? "open" : ""}><summary>${esc(l)}<span>${list.length}</span></summary>${rows(list)}</details>`).join("") : "")
       || `<p>No dish matches "${esc(state.search.trim())}". You could add it.</p>`;
   }
   const menuCount = () => `${allDishes().filter(d => !isOff(d)).length} dishes`;
@@ -1041,7 +1506,6 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
         ${message ? `<div class="notice" role="status"><span>${esc(message)}</span></div>` : ""}
         <input type="search" id="search" aria-label="Search dishes" placeholder="Search dishes or cuisines" value="${esc(state.search)}">
         <div id="lists">${menuLists()}</div>
-        ${Object.keys(store.vetoes).length ? `<div><button class="mini-btn" type="button" data-act="forget" data-sure="Really reset every count?">Reset all 86 counts</button></div>` : ""}
         <details class="move" id="move">
           <summary>Copy your dishes to another phone</summary>
           <div>
@@ -1090,7 +1554,7 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
         ${set("p", "Protein", Object.entries(PROTEIN).map(([k, l]) => [k, cap(l)]), v.p, "Tick every version you can get. None counts as veggie.")}
         ${set("diet", "Contains", [["dairy", "Dairy"], ["gluten", "Gluten"]], [v.dairy && "dairy", v.gluten && "gluten"].filter(Boolean), "Tick these if you're not sure, so it stays away from anyone avoiding them.")}
         ${set("a", "How adventurous is it", [[0, "Old favorite"], [1, "A little different"], [2, "Something new"]], v.a)}
-        ${set("e", "Making it at home", [[1, "Easy"], [2, "Some effort"], [3, "A project"]], v.e)}
+        ${set("e", "Making it at home", EFFORT.map((l, i) => [i + 1, l]), v.e)}
         <span class="error" id="dish-error" role="alert"></span>
         <div class="q-nav">
           <button class="btn link" type="button" data-act="menu">Cancel</button>
@@ -1110,7 +1574,9 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
 
   // ---------- Quiz flow ----------
   function newTicket() {
-    Object.assign(state, { vetoed: [], promoted: null, picked: null, notice: null });
+    Object.assign(state, { promoted: null, picked: null, notice: null });
+    // A page left open since an earlier meal counts as a new visit.
+    if (Date.now() - state.vetoedAt > 4 * 3600 * 1000) state.vetoed = [];
   }
   function begin(pair) {
     Object.assign(state, { pair, random: false }, fresh());
@@ -1178,10 +1644,7 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
     renderQuestion(true);
   }
 
-  // ---------- 86 memory ----------
-  function setVetoes(id, n) {
-    if (n > 0) store.vetoes[id] = n; else delete store.vetoes[id];
-  }
+  // ---------- The menu ----------
   function setOff(id, off) {
     store.off = store.off.filter(x => x !== id);
     if (off) store.off.push(id);
@@ -1244,28 +1707,23 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
     next, back,
     handoff() { state.who = 1; state.step = 0; show("question"); },
     edit() { Object.assign(state, { random: false, stage: "mood", who: 0, step: 0 }); show("question"); },
-    // Choosing a dish clears its record, so a few bad nights don't count against it forever.
-    pick() { state.picked = state.promoted = topId(); state.notice = null; setVetoes(state.picked, 0); save(); show("result"); },
+    pick() { state.picked = state.promoted = topId(); state.notice = null; show("result"); },
     unpick() { state.picked = null; show("result"); },
     veto() {
       const id = topId();
-      setVetoes(id, (store.vetoes[id] || 0) + 1);
-      save();
       state.vetoed.push(id);
+      state.vetoedAt = Date.now();
       state.notice = id;
       show("result");
     },
     undo() {
       const id = state.notice;
-      setVetoes(id, (store.vetoes[id] || 0) - 1);
-      save();
       state.vetoed = state.vetoed.filter(x => x !== id);
       state.promoted = id;
       state.notice = null;
       show("result");
     },
-    off() { setOff(state.notice, true); rank(); show("result"); },
-    unoff() { setOff(state.notice, false); rank(); show("result"); },
+    unveto() { Object.assign(state, { vetoed: [], notice: null, promoted: null }); show("result"); },
     menu() { show("menu"); },
     close() {
       state.search = "";
@@ -1286,13 +1744,11 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
     "delete-dish"(b) {
       const d = store.dishes.find(x => x.id === b.dataset.id);
       store.dishes = store.dishes.filter(x => x !== d);
-      delete store.vetoes[d.id];
       setOff(d.id, false);
       show("menu", `${d.n} is deleted.`);
     },
     "take-off"(b) { setOff(b.dataset.id, true); refreshLists(); },
-    "put-back"(b) { setVetoes(b.dataset.id, 0); setOff(b.dataset.id, false); refreshLists(); },
-    forget() { store.vetoes = {}; save(); show("menu", "Every 86 count is back to zero."); },
+    "put-back"(b) { state.vetoed = state.vetoed.filter(x => x !== b.dataset.id); setOff(b.dataset.id, false); refreshLists(); },
     copy(b) {
       const box = document.getElementById("code-out");
       const manual = () => { box.focus(); box.select(); b.textContent = "Selected, now copy it"; };
@@ -1330,6 +1786,11 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
     state.search = e.target.value;
     document.getElementById("lists").innerHTML = menuLists();
   });
+  // Remember which sections are open, so taking a dish off doesn't close the list you're in.
+  app.addEventListener("toggle", e => {
+    const k = e.target.dataset.section;
+    if (k && !state.search.trim()) state.open[e.target.open ? "add" : "delete"](k);
+  }, true);
   app.addEventListener("submit", e => {
     e.preventDefault();
     const form = e.target;
