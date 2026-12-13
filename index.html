@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>What Should I Eat?</title>
-<meta name="claude:search" content="A dinner picker. One person, or two people passing a phone, answer quick questions about flavor, heat, heaviness and hard no's, and the page prints a dish on a diner order ticket. You can add your own dishes, cross off picks you don't want, and it suggests dishes you often reject less. Also known as a food quiz or meal decider.">
+<meta name="claude:search" content="A dinner picker for indecisive people. One person, or two passing a phone, answer quick questions about flavor, heat, texture and hard no's, choosing as many answers as they like. It recommends cuisines such as Italian, Mexican, Korean or Thai, then narrows down to a dish shown on a diner order ticket. You can add your own dishes and cross off picks. Also known as a food quiz or meal decider.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -145,8 +145,6 @@ button { font: inherit; color: inherit; }
 }
 .opt[aria-pressed="true"] { border-color: var(--ink); background: var(--mustard-soft); }
 .opt[aria-pressed="true"] kbd { background: var(--ink); color: var(--surface); border-color: var(--ink); }
-.opt.nopref { border-style: dashed; background: transparent; }
-.opt.nopref b { font-size: var(--step-0); color: var(--muted); }
 .q-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .keys { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
 @media (hover: none) { .keys, .opt kbd { display: none; } .opt { padding-right: 16px; } }
@@ -277,6 +275,26 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
   align-self: flex-start; transform: rotate(-4deg); border: 3px solid var(--stamp); color: var(--stamp); border-radius: 8px;
   padding: 4px 14px; font-family: var(--font-display); font-size: 1.5rem; line-height: 1.2; animation: stamp .22s ease-out both;
 }
+.btn:disabled { opacity: 0.5; cursor: default; transform: none; }
+.pick-name { color: var(--ketchup); }
+.panel .exit { font-size: 0.95rem; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.panel .exit a { color: var(--ink); font-weight: 600; text-underline-offset: 3px; }
+.cuisines { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cuisine { padding-right: 16px; justify-content: flex-start; }
+.cuisine .who-fits { font-family: var(--font-mono); margin-top: 4px; display: flex; flex-wrap: wrap; gap: 0 14px; }
+.cuisine.best { grid-column: 1 / -1; padding-block: 18px; }
+.cuisine.best b { font-family: var(--font-display); font-weight: 400; font-size: var(--step-3); line-height: 1.05; }
+.cuisine.best small { font-size: 0.95rem; }
+.cuisine.best b { margin-bottom: 4px; }
+.pinned { position: sticky; bottom: 0; z-index: 2; background: var(--bg); padding-block: 12px max(12px, env(safe-area-inset-bottom, 0px)); }
+.cuisine .because { margin-top: 6px; }
+.tag { font-size: 0.85rem; font-weight: 650; color: var(--ketchup); }
+@media (max-width: 560px) {
+  .opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .opts:not(.cuisines) .opt:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .opt { padding: 12px 14px; }
+  .opt b { font-size: 1.08rem; }
+}
 @keyframes stamp { from { transform: rotate(-4deg) scale(1.5); } to { transform: rotate(-4deg); } }
 </style>
 </head>
@@ -300,56 +318,89 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
   const BASE = { noodles: "Noodles", rice: "Rice", bread: "Bread", greens: "Greens" };
   const PROTEIN = { chicken: "chicken", red: "beef or lamb", pork: "pork", seafood: "seafood", veggie: "tofu or veggies" };
 
+  // ---------- Cuisines ----------
+  // The quiz recommends these first. "from" lists the dish labels that belong to each one.
+  const CUISINES = {
+    italian: { l: "Italian", from: ["Italian", "Italian-American"] },
+    mexican: { l: "Mexican", from: ["Mexican", "Tex-Mex", "Baja Mexican"] },
+    american: { l: "American", from: ["American", "Modern American", "New England", "Deli", "Diner", "Café", "Snack dinner"] },
+    southern: { l: "Southern & Cajun", from: ["Southern", "Cajun"] },
+    chinese: { l: "Chinese", from: ["Chinese", "Chinese-American", "Sichuan", "Cantonese", "Shanghainese"] },
+    japanese: { l: "Japanese", from: ["Japanese"] },
+    korean: { l: "Korean", from: ["Korean"] },
+    thai: { l: "Thai", from: ["Thai", "Northern Thai"] },
+    vietnamese: { l: "Vietnamese", from: ["Vietnamese"] },
+    seasian: { l: "Southeast Asian", from: ["Southeast Asian", "Malaysian", "Singaporean", "Indonesian", "Filipino"] },
+    indian: { l: "Indian", from: ["Indian", "South Indian"] },
+    mideast: { l: "Middle Eastern & North African", from: ["Middle Eastern", "Lebanese", "North African", "Moroccan"] },
+    greek: { l: "Greek & Mediterranean", from: ["Greek", "Mediterranean"] },
+    french: { l: "French", from: ["French"] },
+    spanish: { l: "Spanish", from: ["Spanish"] },
+    european: { l: "British, German & Polish", from: ["British", "German", "Polish"] },
+    latin: { l: "Latin & Caribbean", from: ["Latin", "Caribbean", "Peruvian", "Venezuelan", "Brazilian", "Jamaican", "Cuban", "Argentinian", "Salvadoran"] },
+    african: { l: "West African & Ethiopian", from: ["West African", "Ethiopian"] },
+    hawaiian: { l: "Hawaiian", from: ["Hawaiian"] },
+    other: { l: "Your own favorites", from: [] },
+  };
+  const CUISINE_OF = Object.fromEntries(Object.entries(CUISINES).flatMap(([k, c]) => c.from.map(name => [name.toLowerCase(), k])));
+
   // ---------- Questions ----------
-  const Q = [
-    { id: "hunger", q: "How hungry are you?", opts: [
+  // Every question takes as many answers as you like. Leaving one empty means no preference.
+  // MOOD finds the cuisine. NARROW then finds the dish, using only the options that cuisine has.
+  const MANY = "Pick as many as you like.";
+  const MOOD = [
+    { id: "hunger", q: "How hungry are you?", hint: "Torn? Pick more than one, here and on every question.", opts: [
       { v: 1, l: "Snacky", s: "Just a little something" },
       { v: 2, l: "Properly hungry", s: "A normal meal" },
       { v: 3, l: "Starving", s: "Feed me immediately" } ] },
-    { id: "weight", q: "Light or heavy?", opts: [
+    { id: "weight", q: "Light or heavy?", hint: MANY, opts: [
       { v: 1, l: "Light & fresh", s: "Salads, poke, broth" },
       { v: 2, l: "In between", s: "Filling, but no food coma" },
       { v: 3, l: "Heavy & comforting", s: "Cheese, carbs, sauce" } ] },
-    { id: "flavors", multi: true, q: "Which flavors are calling you?", hint: "Pick as many as you like.", opts:
+    { id: "flavors", q: "Which flavors are calling you?", hint: MANY, opts:
       Object.entries(FLAVOR).map(([v, l]) => ({ v, l, s: {
         savory: "Salty, rich, meaty", cheesy: "Melty and gooey", spicy: "Chili and heat", tangy: "Lime, vinegar, pickles",
         sweet: "Glazes and syrups", smoky: "Grilled, charred, BBQ", garlicky: "All the garlic", fresh: "Herbs, citrus, crunch" }[v] })) },
-    { id: "spice", q: "How much heat can you handle tonight?", opts: [
-      { v: 0, l: "None at all", s: "Keep it mild" },
-      { v: 1, l: "A little kick", s: "Some warmth is nice" },
-      { v: 2, l: "Bring the heat", s: "Make my nose run" } ] },
-    { id: "temp", q: "Hot food or cold food?", opts: [
-      { v: "h", l: "Something hot", s: "Warm and steamy" },
-      { v: "c", l: "Something cold", s: "Crisp and cool" } ] },
-    { id: "texture", q: "What texture sounds best?", opts: [
+    { id: "texture", q: "Which textures sound good?", hint: MANY, opts: [
       { v: "crispy", l: "Crispy & crunchy", s: "Fried, toasted, golden" },
       { v: "saucy", l: "Creamy & saucy", s: "Something to mop up" },
       { v: "chewy", l: "Chewy & noodly", s: "Slurpable" },
       { v: "soupy", l: "Soupy", s: "A big warm bowl" } ] },
-    { id: "base", q: "Pick a base.", opts: [
-      { v: "noodles", l: "Noodles or pasta", s: "Ramen to rigatoni" },
-      { v: "rice", l: "Rice", s: "Bowls, curries, sushi" },
-      { v: "bread", l: "Bread or tortillas", s: "Buns, wraps, pizza" },
-      { v: "greens", l: "Greens", s: "Salad as the main event" } ] },
-    { id: "protein", q: "Any protein in mind?", opts: [
-      { v: "chicken", l: "Chicken", s: "Fried, grilled, curried" },
-      { v: "red", l: "Beef or lamb", s: "Burgers, steak, stews" },
-      { v: "pork", l: "Pork", s: "Bacon, ribs, pastor" },
-      { v: "seafood", l: "Fish & seafood", s: "Salmon, shrimp, sushi" },
-      { v: "veggie", l: "Veggie or tofu", s: "No meat needed" } ] },
-    { id: "adventure", q: "Old favorite or something new?", opts: [
+    { id: "temp", q: "Hot food or cold food?", hint: MANY, opts: [
+      { v: "h", l: "Something hot", s: "Warm and steamy" },
+      { v: "c", l: "Something cold", s: "Crisp and cool" } ] },
+    { id: "spice", q: "How much heat can you handle tonight?", hint: "Pick every level you'd be happy with. Nothing hotter will come up.", opts: [
+      { v: 0, l: "None at all", s: "Keep it mild" },
+      { v: 1, l: "A little kick", s: "Some warmth is nice" },
+      { v: 2, l: "Bring the heat", s: "Make my nose run" } ] },
+    { id: "adventure", q: "Old favorite or something new?", hint: MANY, opts: [
       { v: 0, l: "Old favorite", s: "Something I know I love" },
       { v: 1, l: "Something new", s: "Surprise my taste buds" } ] },
-    { id: "method", q: "How is this food getting to you?", pairQ: "How is this food getting to you both?", opts: [
-      { v: "home", l: "Cooking at home", s: "Keep it doable" },
-      { v: "order", l: "Ordering in", s: "Couch, sweatpants" },
-      { v: "out", l: "Going out", s: "Make an evening of it" } ] },
-    { id: "diet", multi: true, q: "Anything off the table?", hint: "Hard no's only. Leave it empty if anything goes.", opts: [
+    { id: "diet", q: "Anything off the table?", hint: "Hard no's only. Leave it empty if anything goes.", opts: [
       { v: "noMeat", l: "No meat", s: "Vegetarian tonight" },
       { v: "noSeafood", l: "No seafood", s: "Nothing from the sea" },
       { v: "noDairy", l: "No dairy", s: "Skip the cheese and cream" },
       { v: "noGluten", l: "No gluten", s: "No wheat bread or pasta" } ] },
   ];
+  const NARROW = [
+    { id: "base", q: "What should it be built on?", has: (d, v) => d.b === v, opts: [
+      { v: "noodles", l: "Noodles or pasta", s: "Twirl it or slurp it" },
+      { v: "rice", l: "Rice", s: "Bowls, plates, rolls" },
+      { v: "bread", l: "Bread or tortillas", s: "Buns, wraps, flatbreads" },
+      { v: "greens", l: "Greens", s: "Salad as the main event" },
+      { v: "none", l: "None of those", s: "Soups, stews, potatoes, plates" } ] },
+    { id: "protein", q: "Any protein in mind?", has: (d, v) => d.p.includes(v), opts: [
+      { v: "chicken", l: "Chicken", s: "Always reliable" },
+      { v: "red", l: "Beef or lamb", s: "Something meaty" },
+      { v: "pork", l: "Pork", s: "Bacon counts" },
+      { v: "seafood", l: "Fish & seafood", s: "Shrimp counts too" },
+      { v: "veggie", l: "Veggie or tofu", s: "No meat needed" } ] },
+    { id: "method", q: "How is this food getting to you?", opts: [
+      { v: "home", l: "Cooking at home", s: "Keep it doable" },
+      { v: "order", l: "Ordering in", s: "Couch, sweatpants" },
+      { v: "out", l: "Going out", s: "Make an evening of it" } ] },
+  ];
+  const OPTION_COUNT = Object.fromEntries([...MOOD, ...NARROW].map(q => [q.id, q.opts.length]));
 
   // ---------- Dishes ----------
   // name, cuisine, weight 1-3, portion 1-3, flavors, spice 0-2, temp h/c, textures, base, proteins, d=dairy g=gluten, novelty 0-2, home effort 1-3, blurb
@@ -476,10 +527,39 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
     ["Shepherd's pie","British",3,3,"savory",0,"h","saucy","none","red","d",0,2,"Lamb and gravy under browned mashed potato."],
     ["French toast","Diner",2,2,"sweet",0,"h","crispy","bread","veggie","dg",0,1,"Custardy inside, crisp at the edges, syrup everywhere."],
     ["Cheese & charcuterie board","Snack dinner",2,1,"savory,cheesy,fresh",0,"c","crispy","bread","pork,veggie","dg",0,1,"Cheese, cured meat, fruit and crackers. It counts as dinner."],
+    ["Loco moco","Hawaiian",3,3,"savory",0,"h","saucy","rice","red","g",1,1,"A burger patty over rice with a fried egg and brown gravy."],
+    ["Kalua pork plate","Hawaiian",3,3,"smoky,savory",0,"h","","rice","pork","g",1,3,"Slow-cooked shredded pork with two scoops of rice and mac salad."],
+    ["Huli huli chicken","Hawaiian",2,3,"smoky,sweet,savory",0,"h","","rice","chicken","g",1,2,"Grilled chicken in a pineapple, soy and ginger glaze."],
+    ["Spam musubi","Hawaiian",2,1,"savory,sweet",0,"h","chewy","rice","pork","g",1,1,"Glazed, seared Spam on rice, wrapped in nori."],
+    ["Garlic shrimp plate","Hawaiian",2,2,"garlicky,savory",0,"h","saucy","rice","seafood","d",1,1,"Buttery, very garlicky shrimp over rice."],
+    ["Tapas spread","Spanish",2,2,"savory,garlicky,smoky",0,"h","crispy","bread","pork,seafood,veggie","dg",1,2,"Patatas bravas, croquetas, olives and whatever else looks good."],
+    ["Tortilla española","Spanish",2,2,"savory",0,"h","","none","veggie","",1,1,"A thick potato and onion omelet."],
+    ["Gambas al ajillo","Spanish",1,1,"garlicky,savory",1,"h","saucy","bread","seafood","g",1,1,"Shrimp sizzling in garlic and olive oil, with bread to mop it up."],
+    ["Maafe","West African",3,3,"savory,spicy",1,"h","saucy","rice","red,chicken","",2,2,"Rich peanut and tomato stew over rice."],
+    ["Suya skewers","West African",2,2,"smoky,spicy,savory",2,"h","","none","red","",2,2,"Grilled beef crusted in peanut and chili, with onion and tomato."],
+    ["Misir wat","Ethiopian",2,2,"savory,spicy,garlicky",1,"h","saucy","bread","veggie","g",2,2,"Red lentils simmered with berbere, scooped up with injera."],
+    ["Veggie injera platter","Ethiopian",2,3,"savory,garlicky,fresh",0,"h","saucy","bread","veggie","g",2,3,"Lentils, greens, cabbage and beets on one big injera."],
+    ["Nasi goreng","Indonesian",2,2,"savory,spicy,sweet",1,"h","chewy","rice","chicken,seafood","g",1,1,"Smoky sweet-soy fried rice with a runny egg on top."],
+    ["Beef rendang","Indonesian",3,3,"savory,spicy,sweet",1,"h","","rice","red","",2,3,"Beef cooked down in coconut and spices until it nearly caramelizes."],
+    ["Chicken satay","Indonesian",2,1,"savory,smoky,sweet",0,"h","","none","chicken","g",1,2,"Grilled skewers with peanut sauce and cucumber."],
+    ["Pancit","Filipino",2,2,"savory,garlicky",0,"h","chewy","noodles","pork,chicken,veggie","g",1,1,"Stir-fried noodles with vegetables and a squeeze of citrus."],
+    ["Chicken souvlaki plate","Greek",2,3,"savory,garlicky,tangy,smoky",0,"h","","rice","chicken,pork","d",0,2,"Lemony grilled skewers with rice, salad and tzatziki."],
+    ["Moussaka","Greek",3,3,"savory,cheesy",0,"h","saucy","none","red","dg",1,3,"Eggplant and spiced meat under browned béchamel."],
+    ["Spanakopita","Greek",2,1,"cheesy,savory,fresh",0,"h","crispy","none","veggie","dg",1,3,"Spinach and feta in shattering layers of phyllo."],
+    ["Cơm tấm","Vietnamese",2,3,"savory,sweet,smoky",0,"h","","rice","pork","",1,2,"Grilled lemongrass pork over broken rice with a fried egg."],
+    ["Bánh xèo","Vietnamese",2,2,"savory,fresh",0,"h","crispy","none","seafood,pork","",2,2,"Crackly turmeric crêpe with shrimp and herbs, wrapped in lettuce."],
+    ["Croque monsieur","French",3,2,"cheesy,savory",0,"h","crispy","bread","pork","dg",0,1,"Ham and Gruyère toasted under béchamel."],
+    ["Coq au vin","French",3,3,"savory",0,"h","saucy","none","chicken","dg",1,3,"Chicken braised in red wine with mushrooms and bacon."],
+    ["Cuban sandwich","Cuban",3,2,"savory,tangy,cheesy",0,"h","crispy","bread","pork","dg",0,1,"Roast pork, ham, Swiss and pickles, pressed until crisp."],
+    ["Ropa vieja","Cuban",2,3,"savory,tangy",0,"h","saucy","rice","red","",1,3,"Shredded beef in peppers and tomato, with rice, beans and plantains."],
+    ["Empanadas","Argentinian",2,1,"savory",0,"h","crispy","none","red,chicken,veggie","g",1,3,"Flaky turnovers with chimichurri for dipping."],
+    ["Pupusas","Salvadoran",2,2,"cheesy,savory,tangy",0,"h","crispy","bread","pork,veggie","d",1,2,"Griddled corn cakes filled with cheese and beans, with pickled slaw."],
+    ["Bangers & mash","British",3,3,"savory",0,"h","saucy","none","pork","dg",0,1,"Sausages, buttery mash and onion gravy."],
+    ["Currywurst","German",3,2,"savory,tangy,sweet",0,"h","crispy,saucy","none","pork","",1,1,"Sliced sausage in curry ketchup, with fries."],
   ];
   const split = s => s ? s.split(",") : [];
   const toDish = r => ({
-    id: r[0], n: r[0], c: r[1], w: r[2], h: r[3], f: split(r[4]), s: r[5], t: r[6], x: split(r[7]),
+    id: r[0], n: r[0], c: r[1], k: CUISINE_OF[r[1].toLowerCase()], w: r[2], h: r[3], f: split(r[4]), s: r[5], t: r[6], x: split(r[7]),
     b: r[8], p: split(r[9]), dairy: r[10].includes("d"), gluten: r[10].includes("g"), a: r[11], e: r[12], blurb: r[13],
   });
   const DISHES = RAW.map(toDish);
@@ -498,8 +578,10 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
     const many = (v, ok) => Array.isArray(v) ? Object.keys(ok).filter(k => v.includes(k)) : [];
     const n = text(r.n, 60), f = many(r.f, FLAVOR), p = many(r.p, PROTEIN);
     if (!n || !f.length) return null;
+    // Dishes saved before cuisines existed only have the text, so work it out from that.
+    const c = text(r.c, 40), k = Object.hasOwn(CUISINES, r.k) ? r.k : CUISINE_OF[c.toLowerCase()] || "other";
     return {
-      id: /^my-[a-z0-9]{1,24}$/.test(r.id) ? r.id : newId(), mine: true, n, c: text(r.c, 40) || "Your dish", blurb: text(r.blurb, 160),
+      id: /^my-[a-z0-9]{1,24}$/.test(r.id) ? r.id : newId(), mine: true, n, k, c: c && c !== "Your dish" ? c : k === "other" ? "Your dish" : CUISINES[k].l, blurb: text(r.blurb, 160),
       w: pick(r.w, [1, 2, 3], 2), h: pick(r.h, [1, 2, 3], 2), f, s: pick(r.s, [0, 1, 2], 0), t: pick(r.t, ["h", "c"], "h"),
       x: many(r.x, TEXTURE), b: pick(r.b, Object.keys(BASE), "none"), p: p.length ? p : ["veggie"],
       dairy: r.dairy === true, gluten: r.gluten === true, a: pick(r.a, [0, 1, 2], 0), e: pick(r.e, [1, 2, 3], 2),
@@ -527,19 +609,21 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
   const OFTEN = 3;
 
   // ---------- State ----------
-  const blank = () => ({ flavors: [], diet: [] });
+  const blank = qs => Object.fromEntries(qs.map(q => [q.id, []]));
+  const fresh = () => ({ stage: "mood", step: 0, who: 0, answers: [blank(MOOD), blank(MOOD)], shared: blank(NARROW), cuisines: [], chosen: [], allCuisines: false });
   const state = {
-    screen: "intro", step: 0, who: 0, pair: false, random: false, answers: [blank(), blank()],
-    vetoed: [], promoted: null, picked: null, notice: null, ranked: [], luck: new Map(), ticketNo: 0, stamp: "",
+    screen: "intro", pair: false, random: false, narrow: [], ...fresh(),
+    vetoed: [], promoted: null, picked: null, notice: null, all: [], ranked: [], luck: new Map(), ticketNo: 0, stamp: "",
     back: "intro", editing: null, search: "",
   };
   const app = document.getElementById("app");
   const count = document.getElementById("count");
   const menuBtn = document.getElementById("menu");
-  const isSet = v => v !== undefined && v !== null;
   const nameOf = i => store.names[i].trim() || `Person ${i + 1}`;
-  // The second person isn't asked how the food arrives. That's one decision for the table.
-  const questions = () => state.who === 1 ? Q.filter(q => q.id !== "method") : Q;
+  const listOf = (items, word) => items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} ${word} ${items.at(-1)}`;
+  // Two people answer the mood questions separately, then narrow down the dish together.
+  const questions = () => state.stage === "mood" ? MOOD : state.narrow;
+  const answers = () => state.stage === "mood" ? state.answers[state.who] : state.shared;
 
   // ---------- Scoring ----------
   function eligible(d, diet) {
@@ -550,62 +634,71 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
     return true;
   }
 
+  // Picking every option says the same as picking none: no preference.
+  const picks = (A, id) => A[id].length === OPTION_COUNT[id] ? [] : A[id];
   // A hard no beats a protein pick that contradicts it.
-  function wantedProtein(A) {
-    if (A.diet.includes("noMeat")) return "veggie";
-    if (A.diet.includes("noSeafood") && A.protein === "seafood") return null;
-    return A.protein;
+  function wantedProteins(A) {
+    if (A.diet.includes("noMeat")) return ["veggie"];
+    return picks(A, "protein").filter(p => !(p === "seafood" && A.diet.includes("noSeafood")));
   }
-  const tooHot = (d, A) => isSet(A.spice) && d.s > A.spice;
+  const tooHot = (d, A) => A.spice.length > 0 && d.s > Math.max(...A.spice);
 
+  // With several answers to one question, a dish only has to match one of them.
   function score(d, A) {
     let s = 0;
-    const protein = wantedProtein(A);
     const why = [];
-    if (isSet(A.weight)) {
-      const diff = Math.abs(d.w - A.weight);
+    const weight = picks(A, "weight"), hunger = picks(A, "hunger"), flavors = picks(A, "flavors"), spice = picks(A, "spice");
+    const temp = picks(A, "temp"), texture = picks(A, "texture"), base = picks(A, "base"), protein = wantedProteins(A);
+    const adventure = picks(A, "adventure"), method = picks(A, "method");
+    if (weight.length) {
+      const diff = Math.min(...weight.map(v => Math.abs(d.w - v)));
       s += 16 - 9 * diff;
-      if (!diff) why.push(["light", "middle-weight", "heavy & comforting"][d.w - 1]);
+      if (!diff) why.push(["light", "not too heavy", "heavy & comforting"][d.w - 1]);
     }
-    if (isSet(A.hunger)) {
-      const diff = Math.abs(d.h - A.hunger);
+    if (hunger.length) {
+      const diff = Math.min(...hunger.map(v => Math.abs(d.h - v)));
       s += 10 - 6 * diff;
-      if (!diff && A.hunger === 1) why.push("snack-sized");
-      if (!diff && A.hunger === 3) why.push("big portion");
+      if (!diff && d.h === 1) why.push("snack-sized");
+      if (!diff && d.h === 3) why.push("big portion");
     }
-    if (A.flavors.length) {
-      const hit = A.flavors.filter(f => d.f.includes(f));
-      s += 9 * hit.length - 3 * (A.flavors.length - hit.length);
+    if (flavors.length) {
+      const hit = flavors.filter(f => d.f.includes(f));
+      s += 9 * hit.length - 3 * (flavors.length - hit.length);
       // Built-in dishes list their main flavor first. Yours have no order, so any match counts.
-      if (d.mine ? !hit.length : !A.flavors.includes(d.f[0])) s -= 4;
-      hit.forEach(f => why.push(FLAVOR[f]));
+      if (d.mine ? !hit.length : !flavors.includes(d.f[0])) s -= 4;
+      hit.forEach(f => why.push(FLAVOR[f].toLowerCase()));
     }
-    if (isSet(A.spice)) {
-      if (d.s > A.spice) s -= 14 * (d.s - A.spice);
-      else if (A.spice === 2 && d.s === 2) { s += 8; why.push("real heat"); }
-      else if (A.spice === 2 && d.s === 0) s -= 5;
+    if (tooHot(d, A)) s -= 14 * (d.s - Math.max(...A.spice));
+    else if (spice.includes(2)) {
+      if (d.s === 2) { s += 8; why.push("real heat"); }
+      else if (d.s < Math.min(...spice)) s -= 5;
     }
-    if (isSet(A.temp)) {
-      if (d.t === A.temp) { s += 5; why.push(d.t === "h" ? "served hot" : "served cold"); }
+    if (temp.length) {
+      if (temp.includes(d.t)) { s += 5; why.push(d.t === "h" ? "served hot" : "served cold"); }
       else s -= 14;
     }
-    if (isSet(A.texture)) {
-      if (d.x.includes(A.texture)) { s += 10; why.push(TEXTURE[A.texture]); } else s -= 3;
+    if (texture.length) {
+      const hit = texture.filter(x => d.x.includes(x));
+      s += hit.length ? 10 : -3;
+      hit.forEach(x => why.push(TEXTURE[x].toLowerCase()));
     }
-    if (isSet(A.base)) {
-      if (d.b === A.base) { s += 11; why.push(BASE[A.base]); } else s -= 4;
+    if (base.length) {
+      if (base.includes(d.b)) { s += 11; if (BASE[d.b]) why.push(BASE[d.b].toLowerCase()); } else s -= 4;
     }
-    if (isSet(protein)) {
-      if (d.p.includes(protein)) { s += 11; why.push(protein === "veggie" ? "veggie" : PROTEIN[protein]); } else s -= 8;
+    if (protein.length) {
+      const hit = protein.filter(p => d.p.includes(p));
+      s += hit.length ? 11 : -8;
+      hit.forEach(p => why.push(p === "veggie" ? "veggie" : PROTEIN[p]));
     }
-    if (isSet(A.adventure)) {
-      if (A.adventure === 0) { s += 6 - 5 * d.a; if (d.a === 0) why.push("a classic"); }
+    if (adventure.length) {
+      if (adventure[0] === 0) { s += 6 - 5 * d.a; if (d.a === 0) why.push("a classic"); }
       else { s += 5 * d.a - 3; if (d.a === 2) why.push("something new"); }
     }
-    if (A.method === "home") { s += 6 - 4 * d.e; if (d.e === 1) why.push("easy to make"); }
-    if (A.method === "order" && d.e >= 2) s += 2;
-    if (A.method === "out") s += (d.e >= 2 ? 3 : 0) + d.a;
-    return { s, why: [...new Set(why)] };
+    if (method.length) {
+      s += Math.max(...method.map(m => m === "home" ? 6 - 4 * d.e : m === "order" ? (d.e >= 2 ? 2 : 0) : (d.e >= 2 ? 3 : 0) + d.a));
+      if (method.includes("home") && d.e === 1) why.push("easy to make");
+    }
+    return { s, why };
   }
 
   // For two people, each dish gets a 0 to 1 fit per person, measured against that person's own best
@@ -632,13 +725,32 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
     }).sort((x, y) => y.s - x.s);
   }
 
-  const people = () => state.answers.slice(0, state.pair ? 2 : 1);
+  // A cuisine is as good as its three best dishes for tonight, so a long menu doesn't win by default.
+  function rankCuisines(rows) {
+    const mild = rows.filter(r => r.s > -500);
+    const groups = new Map();
+    for (const r of mild.length ? mild : rows) groups.set(r.d.k, [...(groups.get(r.d.k) || []), r]);
+    return [...groups].map(([k, list]) => {
+      const best = list.slice(0, 3);
+      const mean = f => best.reduce((sum, r) => sum + f(r), 0) / best.length;
+      const tally = {};
+      // For two people, only count what they both asked for.
+      best.forEach(r => r.each[0].why.filter(w => r.each.every(x => x.why.includes(w))).forEach(w => { tally[w] = (tally[w] || 0) + 1; }));
+      return {
+        k, dishes: best.map(r => r.d.n), s: mean(r => r.s) - 4 * (3 - best.length),
+        fits: best[0].each.map((_, i) => mean(r => r.each[i].fit)),
+        why: Object.keys(tally).filter(w => tally[w] >= Math.min(2, best.length)).slice(0, 5),
+      };
+    }).sort((x, y) => y.s - x.s);
+  }
+
+  const people = () => state.answers.slice(0, state.pair ? 2 : 1).map(A => ({ ...A, ...state.shared }));
   function rank() {
-    if (state.pair) state.answers[1].method = state.answers[0].method;
-    state.ranked = rankDishes(allDishes().filter(d => !isOff(d)), people(), {
+    state.all = rankDishes(allDishes().filter(d => !isOff(d)), people(), {
       random: state.random, penalty,
       luck: d => { if (!state.luck.has(d.id)) state.luck.set(d.id, Math.random()); return state.luck.get(d.id); },
     });
+    state.ranked = state.chosen.length ? state.all.filter(r => state.chosen.includes(r.d.k)) : state.all;
   }
   function live() {
     const list = state.ranked.filter(r => !state.vetoed.includes(r.d.id));
@@ -654,10 +766,10 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
 
   function proteinNote(d) {
     if (d.p.length < 2) return "";
-    const picks = people().map(wantedProtein).map(p => d.p.includes(p) ? p : null);
-    if (!picks.some(Boolean)) return "";
-    if (picks.every(p => p === picks[0])) return ` · Get it with ${PROTEIN[picks[0]]}`;
-    return " · " + picks.map((p, i) => p && `${PROTEIN[p]} for ${esc(nameOf(i))}`).filter(Boolean).join(", ");
+    const wants = people().map(A => wantedProteins(A).filter(p => d.p.includes(p)).map(p => PROTEIN[p]).join(" or "));
+    if (!wants.some(Boolean)) return "";
+    if (wants.every(w => w === wants[0])) return ` · Get it with ${wants[0]}`;
+    return " · " + wants.map((w, i) => w && `${w} for ${esc(nameOf(i))}`).filter(Boolean).join(", ");
   }
 
   function reasons(r) {
@@ -678,7 +790,7 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
       }).join("")}</div>
       ${low ? `<div class="also">You want pretty different things tonight. This is the fairest compromise.</div>` : ""}
       ${both.length ? `<div class="eyebrow">You both wanted</div>${chipRow(both.slice(0, 6))}` : ""}
-      ${only.map((w, i) => w.length ? `<div class="also"><em>Just for ${esc(nameOf(i))}:</em> ${esc(w.join(", ").toLowerCase())}</div>` : "").join("")}`;
+      ${only.map((w, i) => w.length ? `<div class="also"><em>Just for ${esc(nameOf(i))}:</em> ${esc(w.join(", "))}</div>` : "").join("")}`;
   }
 
   function ticketHTML(r, opts = {}) {
@@ -714,12 +826,12 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
   // ---------- Screens ----------
   function renderIntro() {
     count.textContent = "";
-    const sample = { d: DISHES.find(d => d.n === "Pad thai"), each: [{ why: ["Tangy", "Sweet", "Noodly"] }] };
+    const sample = { d: DISHES.find(d => d.n === "Pad thai"), each: [{ why: ["tangy", "sweet", "noodly"] }] };
     app.innerHTML = `
       <section class="intro">
         <div>
           <h1 tabindex="-1">What should I <em>eat?</em></h1>
-          <p>${Q.length} quick questions about flavor, heat and how heavy you want to go. One answer at the end.</p>
+          <p>${MOOD.length} quick questions find the cuisine you're in the mood for. A few more find the dish. Can't choose? Pick as many answers as you like.</p>
           <div class="actions">
             <button class="btn primary" type="button" data-act="start">Just me</button>
             <button class="btn" type="button" data-act="pair">Two of us</button>
@@ -738,7 +850,7 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
     app.innerHTML = `
       <form class="panel" data-form="names">
         <h2 tabindex="-1">Who's deciding?</h2>
-        <p>You each answer on this phone, one after the other. Then you get the dish that works best for both of you.</p>
+        <p>You each answer on this phone, one after the other. Then you see which cuisines suit you both and pick the dish together.</p>
         <div class="two">
           ${[0, 1].map(i => `<label class="field" for="name-${i}">${i ? "Goes second" : "Goes first"}
             <input type="text" id="name-${i}" name="name-${i}" maxlength="20" autocomplete="off" placeholder="Person ${i + 1}" value="${esc(store.names[i])}"></label>`).join("")}
@@ -766,35 +878,64 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
   function renderQuestion(still) {
     const list = questions();
     const q = list[state.step];
-    const A = state.answers[state.who];
+    const chosen = answers()[q.id];
+    const mood = state.stage === "mood";
     const last = state.step === list.length - 1;
-    const final = last && !(state.pair && state.who === 0);
-    count.textContent = `${state.pair ? nameOf(state.who) + " · " : ""}${state.step + 1} / ${list.length}`;
+    const who = !state.pair ? "" : mood ? nameOf(state.who) + " · " : "Together · ";
+    count.textContent = `${who}${state.step + 1} / ${list.length}`;
     const progress = list.map((_, i) => `<i class="${i < state.step ? "done" : i === state.step ? "now" : ""}"></i>`).join("");
-    const pressed = o => q.multi ? A[q.id].includes(o.v) : A[q.id] === o.v;
-    let tiles = q.opts.map((o, i) => `
-      <button class="opt" type="button" data-i="${i}" aria-pressed="${pressed(o)}">
+    const tiles = q.opts.map((o, i) => `
+      <button class="opt" type="button" data-i="${i}" aria-pressed="${chosen.includes(o.v)}">
         <b>${esc(o.l)}</b><small>${esc(o.s)}</small><kbd>${i + 1}</kbd>
       </button>`).join("");
-    if (!q.multi) {
-      tiles += `<button class="opt nopref" type="button" data-i="-1" aria-pressed="${A[q.id] === null}">
-        <b>No preference</b><small>Anything is fine</small><kbd>${q.opts.length + 1}</kbd></button>`;
-    }
-    const answered = q.multi || A[q.id] !== undefined;
     let nextLabel = "Next";
-    if (q.multi && !A[q.id].length) nextLabel = last ? "Nothing's off the table" : "Skip";
-    else if (final) nextLabel = "Show me";
+    if (last) nextLabel = !mood ? "Show me the dish" : state.pair && state.who === 0 ? "Done" : "Show me cuisines";
+    else if (!chosen.length) nextLabel = "No preference";
+    const hint = mood ? q.hint : `${listOf(state.chosen.map(k => CUISINES[k].l), "or")} it is. ${state.pair ? "Answer these together, and pick" : "Pick"} as many as you like.`;
     app.innerHTML = `
       <section class="q${still ? " still" : ""}" aria-label="Question ${state.step + 1} of ${list.length}">
         <div class="progress" aria-hidden="true">${progress}</div>
-        <h2 tabindex="-1">${esc(state.pair && q.pairQ || q.q)}</h2>
-        ${q.hint ? `<p class="hint">${esc(q.hint)}</p>` : ""}
+        <h2 tabindex="-1">${esc(q.q)}</h2>
+        <p class="hint">${esc(hint)}</p>
         <div class="opts">${tiles}</div>
         <div class="q-nav">
-          <button class="btn link" type="button" data-act="back">${state.step === 0 && !state.pair ? "Back to start" : "Back"}</button>
-          <span class="keys">${q.multi ? "Number keys toggle · Enter continues" : "Press a number to choose"}</span>
-          ${answered ? `<button class="btn ${q.multi ? "primary" : "quiet"}" type="button" data-act="next">${nextLabel}</button>` : `<span></span>`}
+          <button class="btn link" type="button" data-act="back">${mood && state.step === 0 && !state.pair ? "Back to start" : "Back"}</button>
+          <span class="keys">Number keys toggle · Enter continues</span>
+          <button class="btn ${chosen.length || last ? "primary" : "quiet"}" type="button" data-act="next">${nextLabel}</button>
         </div>
+      </section>`;
+  }
+
+  const SHOWN = 5;
+  function renderCuisine() {
+    count.textContent = "Cuisines";
+    const list = state.cuisines;
+    const shown = state.allCuisines ? list : list.filter((c, i) => i < SHOWN || state.chosen.includes(c.k));
+    const names = state.chosen.map(k => CUISINES[k].l);
+    const fits = c => c.fits.length < 2 ? "" : `<small class="who-fits">${c.fits.map((f, i) => `<span>${esc(nameOf(i))} ${Math.round(f * 100)}%</span>`).join(" ")}</small>`;
+    const tile = c => {
+      const best = c === list[0];
+      return `<button class="opt cuisine${best ? " best" : ""}" type="button" data-cuisine="${c.k}" aria-pressed="${state.chosen.includes(c.k)}">
+        ${best ? `<span class="tag">Best match</span>` : ""}
+        <b>${esc(CUISINES[c.k].l)}</b>
+        <small>${esc(listOf(c.dishes, "or"))}</small>${fits(c)}
+        ${best && c.why.length ? `<small class="because">${state.pair ? "You both wanted" : "Because you wanted"} ${esc(listOf(c.why, "and"))}</small>` : ""}
+      </button>`;
+    };
+    app.innerHTML = `
+      <section class="panel">
+        <h2 tabindex="-1">${names.length ? `${state.pair ? "Best for you both:" : "You're in the mood for"} <span class="pick-name">${esc(listOf(names, "or"))}</span>.` : "What are you in the mood for?"}</h2>
+        <p>${state.pair ? "These suit you both tonight, best first." : "These fit your answers, best first."} Keep one, or tap a few to leave your options open.</p>
+        <div class="opts cuisines">${shown.map(tile).join("")}</div>
+        ${shown.length < list.length ? `<div><button class="mini-btn" type="button" data-act="more">Show all ${list.length} cuisines</button></div>` : ""}
+        <div class="q-nav pinned">
+          <button class="btn link" type="button" data-act="back">Back</button>
+          <button class="btn primary" type="button" data-act="narrow" ${names.length ? "" : "disabled"}>${names.length ? "Find the dish" : "Pick at least one"}</button>
+        </div>
+        ${names.length ? `<p class="exit">Just need the cuisine? ${state.chosen.map(k => {
+          const word = k === "other" ? "" : CUISINES[k].l;
+          return `<a href="https://www.google.com/maps/search/${encodeURIComponent((word + " restaurants near me").trim())}" target="_blank" rel="noopener">${esc(word || "Any")} restaurants nearby ↗</a>`;
+        }).join(" ")}</p>` : ""}
       </section>`;
   }
 
@@ -813,8 +954,9 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
     count.textContent = state.random ? "Random pick" : "Done";
     const list = live();
     if (!list.length) {
-      const [title, text] = state.ranked.length
-        ? ["You 86'd everything.", "Nothing left on the menu that fits. Start over, or just get pizza."]
+      const [title, text] = state.ranked.length && state.chosen.length
+        ? ["You 86'd every one.", `That's the whole ${listOf(state.chosen.map(k => CUISINES[k].l), "and")} list. Try another cuisine.`]
+        : state.all.length ? ["You 86'd everything.", "Nothing is left on the menu. Start over, or just get pizza."]
         : ["Nothing fits.", "Every dish on the menu hits one of your hard no's. Change them, or add a dish of your own that works."];
       app.innerHTML = `
         <section class="empty">
@@ -822,17 +964,18 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
           <p>${text}</p>
           ${noticeHTML()}
           <div class="row">
-            <button class="btn primary" type="button" data-act="edit">Change answers</button>
-            <button class="btn quiet" type="button" data-act="home">Start over</button>
+            ${state.ranked.length && state.chosen.length ? `<button class="btn primary" type="button" data-act="cuisines">Pick another cuisine</button>` : ""}
+            <button class="btn quiet" type="button" data-act="edit">Change answers</button>
+            <button class="btn link" type="button" data-act="home">Start over</button>
           </div>
         </section>`;
       return;
     }
     const top = list[0];
     const picked = state.picked === top.d.id;
-    const alts = picked ? [] : list.slice(1, 4);
+    const alts = picked ? [] : list.slice(1, 5);
     const q = encodeURIComponent;
-    const home = state.answers[0].method === "home";
+    const home = state.shared.method.length === 1 && state.shared.method[0] === "home";
     const nearby = `<a class="btn quiet grow" href="https://www.google.com/maps/search/${q(top.d.n + " near me")}" target="_blank" rel="noopener">Find it nearby ↗</a>`;
     const recipe = `<a class="btn quiet grow" href="https://www.google.com/search?q=${q(top.d.n + " recipe")}" target="_blank" rel="noopener">Find a recipe ↗</a>`;
     const gone = state.vetoed.map(id => allDishes().find(d => d.id === id)).filter(Boolean).map(d => d.n);
@@ -846,12 +989,13 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
         </div>`}
         <div class="result-actions">${home ? recipe + nearby : nearby + recipe}</div>
         <div class="row">
+          ${!picked && state.chosen.length ? `<button class="btn link" type="button" data-act="cuisines">Back to cuisines</button>` : ""}
           ${picked ? `<button class="btn link" type="button" data-act="unpick">Changed my mind</button>` : `<button class="btn link" type="button" data-act="edit">${state.random ? "Answer questions instead" : "Change answers"}</button>`}
           <button class="btn link" type="button" data-act="home">Start over</button>
         </div>
         ${alts.length ? `
         <div class="alts">
-          <h3>Also on the table</h3>
+          <h3>Or one of these</h3>
           <div class="alt-list">
             ${alts.map(r => `<button class="alt" type="button" data-alt="${esc(r.d.id)}"><b>${esc(r.d.n)}</b><small>${esc(r.d.c)} · ${["light", "medium", "heavy"][r.d.w - 1]}</small></button>`).join("")}
           </div>
@@ -872,7 +1016,7 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
   }
   function menuLists() {
     const find = state.search.trim().toLowerCase();
-    const hit = d => !find || (d.n + " " + d.c).toLowerCase().includes(find);
+    const hit = d => !find || (d.n + " " + d.c + " " + CUISINES[d.k].l).toLowerCase().includes(find);
     const by = (a, b) => a.n.localeCompare(b.n);
     const mine = store.dishes.filter(hit).sort(by);
     const off = DISHES.filter(d => isOff(d) && hit(d)).sort(by);
@@ -919,7 +1063,7 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
   function renderForm() {
     count.textContent = "";
     const d = store.dishes.find(x => x.id === state.editing);
-    const v = d || { n: state.search.trim(), c: "", blurb: "", w: 2, h: 2, f: [], s: 0, t: "h", x: [], b: "none", p: [], dairy: false, gluten: false, a: 0, e: 2 };
+    const v = d || { n: state.search.trim(), c: "", k: "other", blurb: "", w: 2, h: 2, f: [], s: 0, t: "h", x: [], b: "none", p: [], dairy: false, gluten: false, a: 0, e: 2 };
     const set = (name, legend, opts, value, hint) => `
       <fieldset class="f"><legend>${legend}</legend>${hint ? `<small>${hint}</small>` : ""}
         <div class="chips">${opts.map(([k, l]) => `<label class="chip"><input type="${Array.isArray(value) ? "checkbox" : "radio"}" id="d-${name}-${k}" name="${name}" value="${k}"
@@ -932,9 +1076,10 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
         <p>A home recipe, a takeout order, that one sandwich place. The details are how the quiz knows when to suggest it.</p>
         <div class="two">
           <label class="field" for="d-n">Name<input type="text" id="d-n" name="n" maxlength="60" autocomplete="off" value="${esc(v.n)}"></label>
-          <label class="field" for="d-c">Cuisine or place<input type="text" id="d-c" name="c" maxlength="40" autocomplete="off" placeholder="Optional" value="${esc(v.c === "Your dish" ? "" : v.c)}"></label>
+          <label class="field" for="d-c">Place or style<input type="text" id="d-c" name="c" maxlength="40" autocomplete="off" placeholder="Optional" value="${esc(v.c === "Your dish" || v.c === CUISINES[v.k].l ? "" : v.c)}"></label>
         </div>
         <label class="field" for="d-blurb">Why it's good<input type="text" id="d-blurb" name="blurb" maxlength="160" autocomplete="off" placeholder="Optional, shows on the ticket" value="${esc(v.blurb)}"></label>
+        ${set("k", "Cuisine", Object.entries(CUISINES).map(([k, c]) => [k, k === "other" ? "None of these" : c.l]), v.k, "The quiz suggests a cuisine first, so this is how it finds your dish.")}
         ${set("f", "Flavors", Object.entries(FLAVOR), v.f, "Pick at least one.")}
         ${set("w", "Light or heavy", [[1, "Light"], [2, "In between"], [3, "Heavy"]], v.w)}
         ${set("h", "How much food is it", [[1, "Snack-sized"], [2, "A normal meal"], [3, "A lot"]], v.h)}
@@ -954,10 +1099,8 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
       </form>`;
   }
 
-  const SCREENS = { intro: renderIntro, names: renderNames, question: renderQuestion, handoff: renderHandoff, result: renderResult, menu: renderMenu, form: renderForm };
-  let advanceTimer = null;
+  const SCREENS = { intro: renderIntro, names: renderNames, question: renderQuestion, cuisine: renderCuisine, handoff: renderHandoff, result: renderResult, menu: renderMenu, form: renderForm };
   function show(screen, message) {
-    clearTimeout(advanceTimer);
     state.screen = screen;
     menuBtn.hidden = screen === "menu" || screen === "form";
     SCREENS[screen](message);
@@ -970,13 +1113,38 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
     Object.assign(state, { vetoed: [], promoted: null, picked: null, notice: null });
   }
   function begin(pair) {
-    Object.assign(state, { pair, random: false, who: 0, step: 0, answers: [blank(), blank()] });
+    Object.assign(state, { pair, random: false }, fresh());
     newTicket();
     show(pair ? "names" : "question");
   }
+  function findCuisines() {
+    Object.assign(state, { shared: blank(NARROW), chosen: [], allCuisines: false, luck: new Map() });
+    rank();
+    state.cuisines = rankCuisines(state.all.filter(r => !state.vetoed.includes(r.d.id)));
+    if (!state.cuisines.length) return finish();
+    state.chosen = [state.cuisines[0].k];
+    show("cuisine");
+  }
+  // Only ask what still makes a difference: options the chosen cuisines really have, for the people eating.
+  function narrowDown() {
+    const eaters = people();
+    const all = state.all.filter(r => state.chosen.includes(r.d.k));
+    const mild = all.filter(r => r.s > -500);
+    const pool = (mild.length ? mild : all).map(r => r.d);
+    const noSeafood = eaters.some(A => A.diet.includes("noSeafood")), noMeat = eaters.every(A => A.diet.includes("noMeat"));
+    state.narrow = NARROW.map(q => ({ ...q, opts: q.opts.filter(o =>
+      (!q.has || pool.some(d => q.has(d, o.v))) && !(q.id === "protein" && (noMeat || (noSeafood && o.v === "seafood")))) }))
+      .filter(q => q.opts.length > 1);
+    for (const q of NARROW) {
+      const open = state.narrow.find(n => n.id === q.id)?.opts.map(o => o.v) || [];
+      state.shared[q.id] = state.shared[q.id].filter(v => open.includes(v));
+    }
+    Object.assign(state, { stage: "narrow", step: 0 });
+    show("question");
+  }
   function finish() {
     const now = new Date();
-    Object.assign(state, { promoted: null, picked: null, notice: null, luck: new Map(), ticketNo: Math.floor(100 + Math.random() * 900) });
+    Object.assign(state, { promoted: null, picked: null, notice: null, ticketNo: Math.floor(100 + Math.random() * 900) });
     state.stamp = now.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) +
       " · " + now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
     rank();
@@ -984,30 +1152,30 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
   }
   function next() {
     if (state.step < questions().length - 1) { state.step++; show("question"); }
+    else if (state.stage === "narrow") finish();
     else if (state.pair && state.who === 0) show("handoff");
-    else finish();
+    else findCuisines();
   }
   function back() {
-    if (state.screen === "handoff") { state.who = 0; state.step = questions().length - 1; show("question"); }
+    if (state.screen === "handoff") { state.who = 0; state.step = MOOD.length - 1; show("question"); }
+    else if (state.screen === "cuisine") { state.step = MOOD.length - 1; show("question"); }
     else if (state.step > 0) { state.step--; show("question"); }
+    else if (state.stage === "narrow") backToCuisines();
     else if (state.who === 1) show("handoff");
     else show(state.pair ? "names" : "intro");
   }
+  function backToCuisines() {
+    state.stage = "mood";
+    // Every dish here is crossed off, so look again without them.
+    if (!live().length) return findCuisines();
+    show("cuisine");
+  }
+  const toggle = (list, v) => { const at = list.indexOf(v); at >= 0 ? list.splice(at, 1) : list.push(v); };
   function choose(i) {
     const q = questions()[state.step];
-    const A = state.answers[state.who];
-    if (q.multi) {
-      const o = q.opts[i];
-      if (!o) return;
-      const at = A[q.id].indexOf(o.v);
-      at >= 0 ? A[q.id].splice(at, 1) : A[q.id].push(o.v);
-      return renderQuestion(true);
-    }
-    if (i !== -1 && !q.opts[i]) return;
-    A[q.id] = i === -1 ? null : q.opts[i].v;
+    if (!q.opts[i]) return;
+    toggle(answers()[q.id], q.opts[i].v);
     renderQuestion(true);
-    clearTimeout(advanceTimer);
-    advanceTimer = setTimeout(next, 170);
   }
 
   // ---------- 86 memory ----------
@@ -1053,7 +1221,7 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
     if (!data.getAll("f").length) return fail("Pick at least one flavor.", "#d-f-savory");
     const diet = data.getAll("diet");
     const dish = cleanDish({
-      id: state.editing || newId(), n, c: data.get("c"), blurb: data.get("blurb"), f: data.getAll("f"), w: num("w"), h: num("h"), s: num("s"),
+      id: state.editing || newId(), n, k: data.get("k"), c: data.get("c"), blurb: data.get("blurb"), f: data.getAll("f"), w: num("w"), h: num("h"), s: num("s"),
       t: data.get("t"), x: data.getAll("x"), b: data.get("b"), p: data.getAll("p"), dairy: diet.includes("dairy"), gluten: diet.includes("gluten"), a: num("a"), e: num("e"),
     });
     const at = store.dishes.findIndex(d => d.id === dish.id);
@@ -1067,12 +1235,15 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
   const topId = () => live()[0].d.id;
   const ACTIONS = {
     home() { begin(false); show("intro"); },
+    cuisines: backToCuisines,
+    narrow: narrowDown,
+    more() { state.allCuisines = true; renderCuisine(); },
     start() { begin(false); },
     pair() { begin(true); },
-    random() { begin(false); state.random = true; finish(); },
+    random() { begin(false); state.random = true; state.luck = new Map(); finish(); },
     next, back,
     handoff() { state.who = 1; state.step = 0; show("question"); },
-    edit() { state.random = false; state.who = 0; state.step = 0; show("question"); },
+    edit() { Object.assign(state, { random: false, stage: "mood", who: 0, step: 0 }); show("question"); },
     // Choosing a dish clears its record, so a few bad nights don't count against it forever.
     pick() { state.picked = state.promoted = topId(); state.notice = null; setVetoes(state.picked, 0); save(); show("result"); },
     unpick() { state.picked = null; show("result"); },
@@ -1100,6 +1271,14 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
       state.search = "";
       state.notice = null;
       if (state.back === "result") rank();
+      // The menu may have changed while you were in it, so work the cuisines out again and keep your choices.
+      if (state.back === "cuisine") {
+        const kept = state.chosen;
+        findCuisines();
+        if (state.screen !== "cuisine") return;
+        const still = kept.filter(k => state.cuisines.some(c => c.k === k));
+        if (still.length) state.chosen = still;
+      }
       show(state.back);
     },
     "add-dish"() { state.editing = null; show("form"); },
@@ -1135,6 +1314,13 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
       if (e.detail === 0) app.querySelector(`[data-i="${b.dataset.i}"]`)?.focus();
       return;
     }
+    if (b.dataset.cuisine) {
+      const k = b.dataset.cuisine;
+      toggle(state.chosen, k);
+      renderCuisine();
+      if (e.detail === 0) app.querySelector(`[data-cuisine="${k}"]`)?.focus();
+      return;
+    }
     if (b.dataset.alt) { state.promoted = b.dataset.alt; state.notice = null; return show("result"); }
     if (b.dataset.sure && !b.classList.contains("sure")) { b.classList.add("sure"); b.textContent = b.dataset.sure; b.removeAttribute("aria-label"); return; }
     ACTIONS[b.dataset.act]?.(b);
@@ -1163,19 +1349,10 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
 
   document.addEventListener("keydown", e => {
     if (state.screen !== "question" || e.metaKey || e.ctrlKey || e.altKey) return;
-    const q = questions()[state.step];
     const n = Number(e.key);
-    if (n >= 1 && n <= 9) {
-      if (n <= q.opts.length) choose(n - 1);
-      else if (!q.multi && n === q.opts.length + 1) choose(-1);
-      e.preventDefault();
-    } else if (e.key === "Enter" && q.multi && !(e.target instanceof HTMLButtonElement)) {
-      next();
-      e.preventDefault();
-    } else if (e.key === "Backspace" || e.key === "ArrowLeft") {
-      back();
-      e.preventDefault();
-    }
+    if (n >= 1 && n <= 9) { choose(n - 1); e.preventDefault(); }
+    else if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) { next(); e.preventDefault(); }
+    else if (e.key === "Backspace" || e.key === "ArrowLeft") { back(); e.preventDefault(); }
   });
 
   load();
