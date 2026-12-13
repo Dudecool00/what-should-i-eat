@@ -358,8 +358,22 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
   // Every question takes as many answers as you like. Leaving one empty means no preference.
   // MOOD finds the cuisine. NARROW then finds the dish, using only the options that cuisine has.
   const MANY = "Pick as many as you like.";
+  const ANY = "any";
+  // PLAN comes first and is about the meal, so two people answer it together.
+  const PLAN = [
+    { id: "method", q: "Order in, eat out, or cook at home?", hint: "Torn? Pick more than one, here and on every question.", opts: [
+      { v: "order", l: "Order in", s: "Couch, sweatpants" },
+      { v: "out", l: "Eat out", s: "Make an evening of it" },
+      { v: "home", l: "Cook at home", s: "We'll ask how much effort" } ] },
+    // Only asked when cooking at home is one of the answers.
+    { id: "effort", q: "How complex can the cooking get?", hint: MANY, when: plan => plan.method.includes("home"), opts: [
+      { v: 1, l: "Quick & easy", s: "Few steps, few dishes to wash" },
+      { v: 2, l: "Some cooking", s: "A normal weeknight dinner" },
+      { v: 3, l: "A project", s: "I've got time and I want to cook" },
+      { v: ANY, l: "No preference", s: "Easy or hard, just make it good" } ] },
+  ];
   const MOOD = [
-    { id: "hunger", q: "How hungry are you?", hint: "Torn? Pick more than one, here and on every question.", opts: [
+    { id: "hunger", q: "How hungry are you?", hint: MANY, opts: [
       { v: 1, l: "Snacky", s: "Just a little something" },
       { v: 2, l: "Properly hungry", s: "A normal meal" },
       { v: 3, l: "Starving", s: "Feed me immediately" } ] },
@@ -405,18 +419,9 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
       { v: "pork", l: "Pork", s: "Bacon counts" },
       { v: "seafood", l: "Fish & seafood", s: "Shrimp counts too" },
       { v: "veggie", l: "Veggie or tofu", s: "No meat needed" } ] },
-    { id: "method", q: "How is this food getting to you?", opts: [
-      { v: "home", l: "Cooking at home", s: "We'll ask how much effort" },
-      { v: "order", l: "Ordering in", s: "Couch, sweatpants" },
-      { v: "out", l: "Going out", s: "Make an evening of it" } ] },
-    // Only asked when cooking at home is one of the answers.
-    { id: "effort", q: "How much cooking are you up for?", when: S => S.method.includes("home"), has: (d, v) => d.e === v, opts: [
-      { v: 1, l: "Quick & easy", s: "Few steps, few dishes to wash" },
-      { v: 2, l: "Some cooking", s: "A normal weeknight dinner" },
-      { v: 3, l: "A project", s: "I've got time and I want to cook" } ] },
   ];
   const EFFORT = ["Quick & easy", "Some cooking", "A project"];
-  const OPTION_COUNT = Object.fromEntries([...MOOD, ...NARROW].map(q => [q.id, q.opts.length]));
+  const OPTION_COUNT = Object.fromEntries([...PLAN, ...MOOD, ...NARROW].map(q => [q.id, q.opts.filter(o => o.v !== ANY).length]));
 
   // ---------- Dishes ----------
   // name, cuisine, weight 1-3, portion 1-3, flavors, spice 0-2, temp h/c, textures, base, proteins, d=dairy g=gluten, novelty 0-2, home effort 1-3, blurb
@@ -1068,7 +1073,7 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
 
   // ---------- State ----------
   const blank = qs => Object.fromEntries(qs.map(q => [q.id, []]));
-  const fresh = () => ({ stage: "mood", step: 0, who: 0, answers: [blank(MOOD), blank(MOOD)], shared: blank(NARROW), cuisines: [], chosen: [], allCuisines: false });
+  const fresh = () => ({ stage: "mood", step: 0, who: 0, plan: blank(PLAN), answers: [blank(MOOD), blank(MOOD)], shared: blank(NARROW), cuisines: [], chosen: [], allCuisines: false });
   const state = {
     screen: "intro", pair: false, random: false, narrow: [], ...fresh(),
     vetoed: [], vetoedAt: 0, promoted: null, picked: null, notice: null, all: [], ranked: [], luck: new Map(), ticketNo: 0, stamp: "",
@@ -1079,9 +1084,10 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
   const menuBtn = document.getElementById("menu");
   const nameOf = i => store.names[i].trim() || `Person ${i + 1}`;
   const listOf = (items, word) => items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} ${word} ${items.at(-1)}`;
-  // Two people answer the mood questions separately, then narrow down the dish together.
-  const questions = () => state.stage === "mood" ? MOOD : state.narrow.filter(q => !q.when || q.when(state.shared));
-  const answers = () => state.stage === "mood" ? state.answers[state.who] : state.shared;
+  // Two people settle the plan together, answer the mood questions separately, then narrow down the dish together.
+  const planned = () => PLAN.filter(q => !q.when || q.when(state.plan));
+  const questions = () => state.stage === "narrow" ? state.narrow : state.who === 0 ? [...planned(), ...MOOD] : MOOD;
+  const answersTo = q => state.stage === "narrow" ? state.shared : PLAN.includes(q) ? state.plan : state.answers[state.who];
 
   // ---------- Scoring ----------
   function eligible(d, diet) {
@@ -1093,7 +1099,7 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
   }
 
   // Picking every option says the same as picking none: no preference.
-  const picks = (A, id) => A[id].length === OPTION_COUNT[id] ? [] : A[id];
+  const picks = (A, id) => A[id].includes(ANY) || A[id].length === OPTION_COUNT[id] ? [] : A[id];
   // A hard no beats a protein pick that contradicts it.
   function wantedProteins(A) {
     if (A.diet.includes("noMeat")) return ["veggie"];
@@ -1107,7 +1113,9 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
     const why = [];
     const weight = picks(A, "weight"), hunger = picks(A, "hunger"), flavors = picks(A, "flavors"), spice = picks(A, "spice");
     const temp = picks(A, "temp"), texture = picks(A, "texture"), base = picks(A, "base"), protein = wantedProteins(A);
-    const adventure = picks(A, "adventure"), method = picks(A, "method"), effort = picks(A, "effort");
+    const adventure = picks(A, "adventure"), effort = A.method.includes("home") ? picks(A, "effort") : [];
+    // Saying how much cooking is fine still counts when every way of getting food is open.
+    const method = effort.length ? A.method : picks(A, "method");
     if (weight.length) {
       const diff = Math.min(...weight.map(v => Math.abs(d.w - v)));
       s += 16 - 9 * diff;
@@ -1155,9 +1163,9 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
     if (method.length) {
       // Home cooking is food like buttered noodles, which you'd rarely order or go out for.
       const outside = d.c === HOMEY ? -12 : d.e >= 2 ? 2 : 0;
-      const home = effort.length ? 14 - 12 * Math.min(...effort.map(v => Math.abs(d.e - v))) : 6 - 4 * d.e;
+      const home = effort.length ? 14 - 12 * Math.min(...effort.map(v => Math.abs(d.e - v))) : 2;
       s += Math.max(...method.map(m => m === "home" ? home : m === "order" ? outside : outside + d.a));
-      if (method.includes("home") && (effort.length ? effort.includes(d.e) : d.e === 1)) why.push(["easy to make", "some cooking", "a cooking project"][d.e - 1]);
+      if (effort.includes(d.e)) why.push(["easy to make", "some cooking", "a cooking project"][d.e - 1]);
     }
     return { s, why };
   }
@@ -1210,7 +1218,8 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
     }).sort((x, y) => y.s - x.s);
   }
 
-  const people = () => state.answers.slice(0, state.pair ? 2 : 1).map(A => ({ ...A, ...state.shared }));
+  const people = () => state.answers.slice(0, state.pair ? 2 : 1).map(A => ({ ...A, ...state.plan, ...state.shared }));
+  const cookingIn = () => state.plan.method.length === 1 && state.plan.method[0] === "home";
   function rank() {
     state.all = rankDishes(allDishes().filter(d => !isOff(d)), people(), {
       random: state.random,
@@ -1296,7 +1305,7 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
       <section class="intro">
         <div>
           <h1 tabindex="-1">What should I <em>eat?</em></h1>
-          <p>${MOOD.length} quick questions find the cuisine you're in the mood for. A few more find the dish. Can't choose? Pick as many answers as you like.</p>
+          <p>A few quick questions find the cuisine you're in the mood for. A couple more find the dish. Can't choose? Pick as many answers as you like.</p>
           <div class="actions">
             <button class="btn primary" type="button" data-act="start">Just me</button>
             <button class="btn" type="button" data-act="pair">Two of us</button>
@@ -1315,7 +1324,7 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
     app.innerHTML = `
       <form class="panel" data-form="names">
         <h2 tabindex="-1">Who's deciding?</h2>
-        <p>You each answer on this phone, one after the other. Then you see which cuisines suit you both and pick the dish together.</p>
+        <p>First decide together how you're eating. Then you each answer on this phone, one after the other, and pick the cuisine and dish together.</p>
         <div class="two">
           ${[0, 1].map(i => `<label class="field" for="name-${i}">${i ? "Goes second" : "Goes first"}
             <input type="text" id="name-${i}" name="name-${i}" maxlength="20" autocomplete="off" placeholder="Person ${i + 1}" value="${esc(store.names[i])}"></label>`).join("")}
@@ -1343,10 +1352,11 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
   function renderQuestion(still) {
     const list = questions();
     const q = list[state.step];
-    const chosen = answers()[q.id];
+    const chosen = answersTo(q)[q.id];
     const mood = state.stage === "mood";
     const last = state.step === list.length - 1;
-    const who = !state.pair ? "" : mood ? nameOf(state.who) + " · " : "Together · ";
+    const together = !mood || PLAN.includes(q);
+    const who = !state.pair ? "" : !together ? nameOf(state.who) + " · " : "Together · ";
     count.textContent = `${who}${state.step + 1} / ${list.length}`;
     const progress = list.map((_, i) => `<i class="${i < state.step ? "done" : i === state.step ? "now" : ""}"></i>`).join("");
     const tiles = q.opts.map((o, i) => `
@@ -1355,8 +1365,8 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
       </button>`).join("");
     let nextLabel = "Next";
     if (last) nextLabel = !mood ? "Show me the dish" : state.pair && state.who === 0 ? "Done" : "Show me cuisines";
-    else if (!chosen.length) nextLabel = "No preference";
-    const hint = mood ? q.hint : `${listOf(state.chosen.map(k => CUISINES[k].l), "or")} it is. ${state.pair ? "Answer these together, and pick" : "Pick"} as many as you like.`;
+    else if (!chosen.length && !q.opts.some(o => o.v === ANY)) nextLabel = "No preference";
+    const hint = mood ? (state.pair && together ? "Decide this one together. " + MANY : q.hint) : `${listOf(state.chosen.map(k => CUISINES[k].l), "or")} it is. ${state.pair ? "Answer these together, and pick" : "Pick"} as many as you like.`;
     app.innerHTML = `
       <section class="q${still ? " still" : ""}" aria-label="Question ${state.step + 1} of ${list.length}">
         <div class="progress" aria-hidden="true">${progress}</div>
@@ -1396,7 +1406,7 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
           <button class="btn link" type="button" data-act="back">Back</button>
           <button class="btn primary" type="button" data-act="narrow" ${names.length ? "" : "disabled"}>${names.length ? "Find the dish" : "Pick at least one"}</button>
         </div>
-        ${names.length ? `<p class="exit">Just need the cuisine? ${state.chosen.map(k => {
+        ${names.length && !cookingIn() ? `<p class="exit">Just need the cuisine? ${state.chosen.map(k => {
           const word = k === "other" ? "" : CUISINES[k].l;
           return `<a href="https://www.google.com/maps/search/${encodeURIComponent((word + " restaurants near me").trim())}" target="_blank" rel="noopener">${esc(word || "Any")} restaurants nearby ↗</a>`;
         }).join(" ")}</p>` : ""}
@@ -1436,7 +1446,7 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
     const picked = state.picked === top.d.id;
     const alts = picked ? [] : list.slice(1, 5);
     const q = encodeURIComponent;
-    const home = state.shared.method.length === 1 && state.shared.method[0] === "home";
+    const home = cookingIn();
     const nearby = `<a class="btn quiet grow" href="https://www.google.com/maps/search/${q(top.d.n + " near me")}" target="_blank" rel="noopener">Find it nearby ↗</a>`;
     const recipe = `<a class="btn quiet grow" href="https://www.google.com/search?q=${q(top.d.n + " recipe")}" target="_blank" rel="noopener">Find a recipe ↗</a>`;
     const crossed = state.vetoed.map(id => state.ranked.find(r => r.d.id === id)?.d.n).filter(Boolean).slice(-5);
@@ -1606,7 +1616,7 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
       state.shared[q.id] = state.shared[q.id].filter(v => open.includes(v));
     }
     Object.assign(state, { stage: "narrow", step: 0 });
-    show("question");
+    if (state.narrow.length) show("question"); else finish();
   }
   function finish() {
     const now = new Date();
@@ -1623,8 +1633,8 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
     else findCuisines();
   }
   function back() {
-    if (state.screen === "handoff") { state.who = 0; state.step = MOOD.length - 1; show("question"); }
-    else if (state.screen === "cuisine") { state.step = MOOD.length - 1; show("question"); }
+    if (state.screen === "handoff") { state.who = 0; state.step = questions().length - 1; show("question"); }
+    else if (state.screen === "cuisine") { state.step = questions().length - 1; show("question"); }
     else if (state.step > 0) { state.step--; show("question"); }
     else if (state.stage === "narrow") backToCuisines();
     else if (state.who === 1) show("handoff");
@@ -1640,7 +1650,10 @@ details.move > div { display: flex; flex-direction: column; gap: 14px; padding-b
   function choose(i) {
     const q = questions()[state.step];
     if (!q.opts[i]) return;
-    toggle(answers()[q.id], q.opts[i].v);
+    const list = answersTo(q)[q.id], v = q.opts[i].v;
+    // "No preference" and the other answers rule each other out.
+    if (v === ANY ? !list.includes(ANY) : list.includes(ANY)) list.length = 0;
+    toggle(list, v);
     renderQuestion(true);
   }
 
